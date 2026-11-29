@@ -11,6 +11,7 @@ import AddMemberModal from '../components/check-in/AddMemberModal';
 import MemberAttendanceRegister from '../components/check-in/MemberAttendanceRegister';
 import DashboardActivityCharts from '../components/check-in/DashboardActivityCharts';
 import TeamsDirectory from '../components/check-in/TeamsDirectory';
+import ConferenceRegistration from '../components/check-in/ConferenceRegistration';
 import LoginPage from '../components/auth/LoginPage';
 import {
   Search,
@@ -34,6 +35,7 @@ import {
   Moon,
   Sun,
   LogOut,
+  CalendarDays,
 } from 'lucide-react';
 
 const MONTHS = [
@@ -114,7 +116,7 @@ function getLocalDateString(date: Date) {
 }
 
 export default function PortalDashboard() {
-  const [activeTab, setActiveTab] = useState<'zones' | 'teams' | 'teamDirectory' | 'checkin' | 'members'>('checkin');
+  const [activeTab, setActiveTab] = useState<'zones' | 'teams' | 'teamDirectory' | 'checkin' | 'members' | 'conference'>('checkin');
   const [members, setMembers] = useState<any[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDarkMode = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
@@ -437,6 +439,7 @@ export default function PortalDashboard() {
             <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.2em] text-white/45">Workspace</p>
             {[
               { id: 'checkin' as const, label: 'Dashboard', icon: LayoutDashboard },
+              { id: 'conference' as const, label: '6 in 1 Conference', icon: CalendarDays },
               { id: 'members' as const, label: 'Member Management', icon: UsersRound },
               { id: 'teamDirectory' as const, label: 'Teams', icon: UsersRound },
               { id: 'zones' as const, label: 'Zones Matrix', icon: Network },
@@ -511,11 +514,13 @@ export default function PortalDashboard() {
               <h1 className="text-base md:text-xl font-black text-[#3D0908] mt-0.5">
                 {activeTab === 'checkin'
                   ? 'Dashboard'
-                  : activeTab === 'members'
-                    ? 'Member Management'
-                    : activeTab === 'teamDirectory'
-                      ? 'Teams'
-                      : `${activeTab === 'zones' ? 'Zones' : 'Teams'} Matrix`}
+                  : activeTab === 'conference'
+                    ? '6 in 1 Conference'
+                    : activeTab === 'members'
+                      ? 'Member Management'
+                      : activeTab === 'teamDirectory'
+                        ? 'Teams'
+                        : `${activeTab === 'zones' ? 'Zones' : 'Teams'} Matrix`}
               </h1>
             </div>
           </div>
@@ -786,6 +791,18 @@ export default function PortalDashboard() {
           )}
           </div>
         </div>
+      )}
+
+      {activeTab === 'conference' && (
+        <ConferenceRegistration
+          members={members}
+          onSundayAttendanceChange={serviceId => {
+            if (selectedServiceId === serviceId) {
+              void fetchServiceAttendance(serviceId);
+            }
+            setRankingRefreshKey(key => key + 1);
+          }}
+        />
       )}
 
       {/* 2. ZONES MATRIX TAB */}

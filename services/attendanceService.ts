@@ -86,12 +86,17 @@ export async function getTeamAttendanceBreakdown() {
 }
 export async function getOrCreateService(serviceDate: string, serviceType: string) {
   // 1. Check if service exists for this date and type
-  const { data: existingService } = await supabase
+  const { data: existingService, error: lookupError } = await supabase
     .from('services')
     .select('id')
     .eq('service_date', serviceDate)
     .eq('service_type', serviceType)
     .maybeSingle();
+
+  if (lookupError) {
+    console.error('Error looking up service session:', lookupError);
+    return null;
+  }
 
   if (existingService) {
     return existingService.id;
