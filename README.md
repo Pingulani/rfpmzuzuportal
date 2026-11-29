@@ -18,7 +18,7 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## Authentication
 
-Portal sign-in uses Supabase Auth email and password. Create administrator accounts in the Supabase project's **Authentication → Users** section. The app must be configured with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+Portal sign-in uses Supabase Auth email and password. Create administrator accounts in the Supabase project's **Authentication → Users** section. Users can change their password from the **Change password** quick action. The app must be configured with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

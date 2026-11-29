@@ -13,6 +13,7 @@ import DashboardActivityCharts from '../components/check-in/DashboardActivityCha
 import TeamsDirectory from '../components/check-in/TeamsDirectory';
 import ConferenceRegistration from '../components/check-in/ConferenceRegistration';
 import LoginPage from '../components/auth/LoginPage';
+import ChangePasswordModal from '../components/auth/ChangePasswordModal';
 import { getValidServiceDates } from '../utils/serviceDates';
 import {
   Search,
@@ -37,6 +38,7 @@ import {
   Sun,
   LogOut,
   CalendarDays,
+  KeyRound,
 } from 'lucide-react';
 
 const MONTHS = [
@@ -115,6 +117,7 @@ export default function PortalDashboard() {
   const [editingMember, setEditingMember] = useState<any | null>(null);
   const [isNewcomerOpen, setIsNewcomerOpen] = useState(false);
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   useEffect(() => {
     const darkModeEnabled = window.localStorage.getItem('rfpm-color-theme') === 'dark';
@@ -499,6 +502,17 @@ export default function PortalDashboard() {
             >
               <UserPlus className="h-[17px] w-[17px]" />
               <span>Newcomer Check-in</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsChangePasswordOpen(true);
+                setMobileMenuOpen(false);
+              }}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs font-semibold text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white"
+            >
+              <KeyRound className="h-[17px] w-[17px]" />
+              <span>Change password</span>
             </button>
           </div>
 
@@ -951,6 +965,10 @@ export default function PortalDashboard() {
       <MemberAttendanceRegister
         member={selectedRegisterMember}
         onClose={() => setSelectedRegisterMember(null)}
+      />
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
       />
         </div>
       </main>
