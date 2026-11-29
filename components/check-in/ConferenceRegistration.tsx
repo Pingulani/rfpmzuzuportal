@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, Download, LoaderCircle, Search, UserPlus, UsersRound, X } from 'lucide-react';
 import html2canvas from 'html2canvas-pro';
 import { getOrCreateService } from '../../services/attendanceService';
@@ -38,12 +38,12 @@ interface ConferenceRegistrationProps {
 }
 
 const CONFERENCE_SERVICES = [
-  { key: 'ministers-conference', name: 'Ministers Conference', day: 'Thursday, Dec 3', time: '6:00 PM – 8:00 PM' },
-  { key: 'testimonies-birthings-service', name: 'Testimonies Birthings Service', day: 'Friday, Dec 4', time: '6:00 PM – 8:00 PM' },
-  { key: 'flamboyant-ladies-conference', name: 'Flamboyant Ladies Conference', day: 'Saturday, Dec 5', time: '12:00 PM – 4:00 PM' },
-  { key: 'men-of-purpose-conference', name: 'Men of Purpose Conference', day: 'Saturday, Dec 5', time: '12:30 PM – 4:30 PM' },
-  { key: 'new-season-activation-service', name: 'New Season Activation Service', day: 'Sunday, Dec 6', time: '8:00 AM – 10:30 AM' },
-  { key: 'marriage-courtship-relationship-conference', name: 'Marriage, Courtship & Relationship Conference', day: 'Sunday, Dec 6', time: '12:00 PM – 4:30 PM' },
+  { key: 'ministers-conference', name: 'Ministers Conference', day: 'Thursday, Dec 3', serviceDate: '2026-12-03', serviceType: 'Conference - Ministers Conference', time: '6:00 PM – 8:00 PM' },
+  { key: 'testimonies-birthings-service', name: 'Testimonies Birthings Service', day: 'Friday, Dec 4', serviceDate: '2026-12-04', serviceType: 'Conference - Testimonies Birthings Service', time: '6:00 PM – 8:00 PM' },
+  { key: 'flamboyant-ladies-conference', name: 'Flamboyant Ladies Conference', day: 'Saturday, Dec 5', serviceDate: '2026-12-05', serviceType: 'Conference - Flamboyant Ladies Conference', time: '12:00 PM – 4:00 PM' },
+  { key: 'men-of-purpose-conference', name: 'Men of Purpose Conference', day: 'Saturday, Dec 5', serviceDate: '2026-12-05', serviceType: 'Conference - Men of Purpose Conference', time: '12:30 PM – 4:30 PM' },
+  { key: 'new-season-activation-service', name: 'New Season Activation Service', day: 'Sunday, Dec 6', serviceDate: '2026-12-06', serviceType: 'Sunday Service', time: '8:00 AM – 10:30 AM' },
+  { key: 'marriage-courtship-relationship-conference', name: 'Marriage, Courtship & Relationship Conference', day: 'Sunday, Dec 6', serviceDate: '2026-12-06', serviceType: 'Conference - Marriage, Courtship & Relationship Conference', time: '12:00 PM – 4:30 PM' },
 ] as const;
 
 const SUNDAY_SERVICE_KEY = 'new-season-activation-service';
@@ -56,6 +56,9 @@ export default function ConferenceRegistration({
 }: ConferenceRegistrationProps) {
   const [attendees, setAttendees] = useState<ConferenceAttendee[]>([]);
   const [registrations, setRegistrations] = useState<ConferenceServiceRegistration[]>([]);
+  const selectedServiceKeyRef = useRef<string>(CONFERENCE_SERVICES[0].key);
+  const [headcounts, setHeadcounts] = useState<Record<string, number>>({});
+  const [headcountDraft, setHeadcountDraft] = useState('0');
   const [selectedServiceKey, setSelectedServiceKey] = useState<string>(CONFERENCE_SERVICES[0].key);
   const [search, setSearch] = useState('');
   const [showAddBranchForm, setShowAddBranchForm] = useState(false);
@@ -64,6 +67,7 @@ export default function ConferenceRegistration({
   const [externalPhone, setExternalPhone] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingHeadcount, setSavingHeadcount] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -101,9 +105,30 @@ export default function ConferenceRegistration({
         return;
       }
 
+      const { data: serviceData, error: serviceError } = await supabase
+        .from('services')
+        .select('service_date, service_type, manual_headcount')
+        .in('service_date', [...new Set(CONFERENCE_SERVICES.map(service => service.serviceDate))]);
+
+      if (serviceError) {
+        if (!cancelled) {
+          setErrorMessage(`Could not load conference headcounts: ${serviceError.message}`);
+          setLoading(false);
+        }
+        return;
+      }
+
       if (!cancelled) {
         setAttendees((attendeeData || []) as ConferenceAttendee[]);
         setRegistrations((registrationData || []) as ConferenceServiceRegistration[]);
+        const headcountValues = Object.fromEntries(CONFERENCE_SERVICES.map(service => {
+          const serviceRecord = serviceData?.find(record =>
+            record.service_date === service.serviceDate && record.service_type === service.serviceType
+          );
+          return [service.key, Number(serviceRecord?.manual_headcount) || 0];
+        }));
+        setHeadcounts(headcountValues);
+        setHeadcountDraft(String(headcountValues[selectedServiceKeyRef.current] || 0));
         setLoading(false);
       }
     };
@@ -117,13 +142,9 @@ export default function ConferenceRegistration({
   const selectedService = CONFERENCE_SERVICES.find(service => service.key === selectedServiceKey) || CONFERENCE_SERVICES[0];
   const serviceRegistrations = registrations.filter(registration => registration.service_key === selectedServiceKey);
   const checkedInCount = serviceRegistrations.filter(registration => registration.checked_in_at).length;
-  const serviceGuestCount = attendees.filter(attendee =>
-    attendee.member_id === null
-    && serviceRegistrations.some(registration => registration.attendee_id === attendee.id)
-  ).length;
-  const serviceHeadcount = members.length + serviceGuestCount;
   const conferenceHeadcount = new Set(registrations.map(registration => registration.attendee_id)).size;
   const totalConferenceChecks = registrations.filter(registration => registration.checked_in_at).length;
+  const manualHeadcount = headcounts[selectedServiceKey] || 0;
   const query = search.trim().toLowerCase();
 
   const visibleMembers = useMemo(() => members.filter(member => {
@@ -140,6 +161,37 @@ export default function ConferenceRegistration({
   );
 
   const reloadRoster = () => setReloadVersion(version => version + 1);
+
+  const saveHeadcount = async (value: number) => {
+    if (savingHeadcount || value === manualHeadcount) return;
+    setSavingHeadcount(true);
+    setErrorMessage(null);
+
+    try {
+      const serviceId = await getOrCreateService(selectedService.serviceDate, selectedService.serviceType);
+      if (!serviceId) {
+        setErrorMessage(`Could not prepare ${selectedService.name} for saving its headcount.`);
+        return;
+      }
+
+      const { error } = await supabase
+        .from('services')
+        .update({ manual_headcount: value })
+        .eq('id', serviceId);
+
+      if (error) {
+        setErrorMessage(`Could not save ${selectedService.name} headcount: ${error.message}`);
+        return;
+      }
+
+      setHeadcounts(current => ({ ...current, [selectedServiceKey]: value }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setErrorMessage(`Could not save ${selectedService.name} headcount: ${message}`);
+    } finally {
+      setSavingHeadcount(false);
+    }
+  };
 
   const handleExportPng = async () => {
     const element = document.getElementById('conference-export-container');
@@ -462,15 +514,18 @@ export default function ConferenceRegistration({
               <button
                 type="button"
                 key={service.key}
+                disabled={loading}
                 onClick={() => {
                   setSelectedServiceKey(service.key);
+                  selectedServiceKeyRef.current = service.key;
+                  setHeadcountDraft(String(headcounts[service.key] || 0));
                   setSearch('');
                   setShowAddBranchForm(false);
                   setErrorMessage(null);
                   setSuccessMessage(null);
                 }}
                 aria-pressed={selectedServiceKey === service.key}
-                className={`rounded-xl border p-3 text-left transition-colors ${
+                className={`rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                   selectedServiceKey === service.key
                     ? 'border-rfp-gold bg-white/15'
                     : 'border-white/15 bg-black/10 hover:bg-white/10'
@@ -499,9 +554,24 @@ export default function ConferenceRegistration({
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
             <div className="flex flex-wrap gap-2">
-              <div className="rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
-                Head count: {serviceHeadcount}
-              </div>
+              <label className="flex items-center gap-2 rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
+                Headcount
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={headcountDraft}
+                  onChange={event => setHeadcountDraft(event.target.value)}
+                  onBlur={() => {
+                    const value = Math.max(0, Number.parseInt(headcountDraft, 10) || 0);
+                    setHeadcountDraft(String(value));
+                    void saveHeadcount(value);
+                  }}
+                  disabled={savingHeadcount}
+                  aria-label={`${selectedService.name} headcount`}
+                  className="w-20 rounded-md border border-[#3D0908]/20 bg-white px-2 py-1 text-sm font-black text-[#3D0908] outline-none focus:border-[#3D0908] disabled:opacity-60"
+                />
+              </label>
               <div className="rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
                 Checked in: {checkedInCount}
               </div>
