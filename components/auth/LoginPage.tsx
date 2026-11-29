@@ -2,27 +2,40 @@
 
 import { type FormEvent, useState } from 'react';
 import Image from 'next/image';
-import { ArrowRight, Eye, EyeOff, Home, LockKeyhole, UserRound } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Home, LockKeyhole, Mail } from 'lucide-react';
+import { supabase } from '../../utils/supabase';
 
 interface LoginPageProps {
-  onLogin: () => void;
+  authError?: string | null;
 }
 
-export default function LoginPage({ onLogin }: LoginPageProps) {
-  const [username, setUsername] = useState('');
+export default function LoginPage({ authError }: LoginPageProps) {
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (username.trim() !== 'admin' || password !== '1234') {
-      setErrorMessage('That username and password do not match. Please try again.');
-      return;
-    }
-
     setErrorMessage(null);
-    onLogin();
+    setIsSubmitting(true);
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -104,18 +117,18 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label htmlFor="login-username" className="mb-2 block text-xs font-bold text-[#3d302e]">Username</label>
+                <label htmlFor="login-email" className="mb-2 block text-xs font-bold text-[#3d302e]">Email address</label>
                 <div className="relative">
-                  <UserRound aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b7d79]" />
+                  <Mail aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b7d79]" />
                   <input
-                    id="login-username"
-                    name="username"
-                    type="text"
-                    autoComplete="username"
+                    id="login-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
                     required
-                    value={username}
-                    onChange={event => setUsername(event.target.value)}
-                    placeholder="Enter your username"
+                    value={email}
+                    onChange={event => setEmail(event.target.value)}
+                    placeholder="Enter your email address"
                     className="w-full rounded-xl border border-[#e5deda] bg-white py-3 pl-10 pr-4 text-sm text-[#211817] outline-none transition focus:border-[#3D0908] focus:ring-4 focus:ring-[#3D0908]/10"
                   />
                 </div>
@@ -147,18 +160,19 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                 </div>
               </div>
 
-              {errorMessage && (
+              {(errorMessage || authError) && (
                 <p role="alert" className="rounded-lg border border-[#3D0908]/15 bg-[#3D0908]/5 px-3 py-2.5 text-xs font-semibold text-[#3D0908]">
-                  {errorMessage}
+                  {errorMessage || authError}
                 </p>
               )}
 
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-rfp-gold/70 bg-[#3D0908] px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#3D0908]/15 transition hover:bg-black focus:outline-none focus:ring-4 focus:ring-[#3D0908]/20"
+                disabled={isSubmitting}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-rfp-gold/70 bg-[#3D0908] px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#3D0908]/15 transition hover:bg-black focus:outline-none focus:ring-4 focus:ring-[#3D0908]/20 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Sign in
-                <ArrowRight className="h-4 w-4 text-rfp-gold" />
+                {isSubmitting ? 'Signing in…' : 'Sign in'}
+                {!isSubmitting && <ArrowRight className="h-4 w-4 text-rfp-gold" />}
               </button>
             </form>
 

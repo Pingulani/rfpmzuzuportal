@@ -44,8 +44,6 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December"
 ];
 const FIRST_REPORT_YEAR = 2024;
-const DEMO_AUTH_STORAGE_KEY = 'rfpm-demo-auth';
-const AUTH_CHANGE_EVENT = 'rfpm-auth-change';
 const YEARS = Array.from(
   { length: Math.max(1, new Date().getFullYear() + 4 - FIRST_REPORT_YEAR + 1) },
   (_, index) => FIRST_REPORT_YEAR + index
@@ -77,23 +75,6 @@ function getServerThemeSnapshot() {
   return false;
 }
 
-function subscribeToAuth(onChange: () => void) {
-  window.addEventListener(AUTH_CHANGE_EVENT, onChange);
-  window.addEventListener('storage', onChange);
-  return () => {
-    window.removeEventListener(AUTH_CHANGE_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
-  };
-}
-
-function getAuthSnapshot() {
-  return window.sessionStorage.getItem(DEMO_AUTH_STORAGE_KEY) === 'authenticated';
-}
-
-function getServerAuthSnapshot() {
-  return false;
-}
-
 function getLocalDateString(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -106,7 +87,10 @@ export default function PortalDashboard() {
   const [members, setMembers] = useState<any[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDarkMode = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
-  const isAuthenticated = useSyncExternalStore(subscribeToAuth, getAuthSnapshot, getServerAuthSnapshot);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authUserEmail, setAuthUserEmail] = useState<string | null>(null);
   
   const [checkinMonth, setCheckinMonth] = useState(() => new Date().getMonth() + 1);
   const [checkinYear, setCheckinYear] = useState(() => new Date().getFullYear());
@@ -138,6 +122,36 @@ export default function PortalDashboard() {
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setIsAuthenticated(Boolean(session));
+      setAuthUserEmail(session?.user.email || null);
+      setAuthError(null);
+      setAuthLoading(false);
+    });
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setAuthError(`Could not restore your sign-in session: ${error.message}`);
+      }
+      setIsAuthenticated(Boolean(data.session));
+      setAuthUserEmail(data.session?.user.email || null);
+      setAuthLoading(false);
+    }).catch(error => {
+      if (!active) return;
+      setAuthError(`Could not restore your sign-in session: ${error instanceof Error ? error.message : String(error)}`);
+      setAuthLoading(false);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   const toggleDarkMode = () => {
     const nextDarkMode = !isDarkMode;
     document.documentElement.dataset.theme = nextDarkMode ? 'dark' : 'light';
@@ -145,21 +159,25 @@ export default function PortalDashboard() {
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   };
 
-  const handleDemoLogin = () => {
-    window.sessionStorage.setItem(DEMO_AUTH_STORAGE_KEY, 'authenticated');
-    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
-  };
-
-  const handleLogout = () => {
-    window.sessionStorage.removeItem(DEMO_AUTH_STORAGE_KEY);
-    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
-  };
-
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage(null);
     }, 3500);
+  };
+
+  const handleLogout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Sign-out error:', error);
+        showToast(`Could not sign out: ${error.message}`);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Sign-out error:', message);
+      showToast(`Could not sign out: ${message}`);
+    }
   };
 
   // Robust pagination loop to fetch ALL records from database (supporting 1,000+ members)
@@ -369,8 +387,16 @@ export default function PortalDashboard() {
   }));
   const teamChartLine = teamChartPoints.map(point => `${point.x},${point.y}`).join(' ');
 
+  if (authLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#170b0a] text-sm font-semibold text-white">
+        Checking sign-in session…
+      </main>
+    );
+  }
+
   if (!isAuthenticated) {
-    return <LoginPage onLogin={handleDemoLogin} />;
+    return <LoginPage authError={authError} />;
   }
 
   return (
@@ -415,7 +441,7 @@ export default function PortalDashboard() {
           <div className="mx-3 mt-4 flex items-center gap-3 rounded-xl border border-white/10 bg-black/15 p-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-[#3D0908] ring-2 ring-rfp-gold/70">AD</div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-white">Administrator</p>
+              <p className="truncate text-xs font-bold text-white">{authUserEmail || 'Signed in'}</p>
               <p className="mt-0.5 truncate text-[10px] text-white/60">Mzuzu Branch</p>
             </div>
             <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-rfp-gold shadow-[0_0_10px_rgba(208,173,90,0.7)]" aria-label="Signed in" />
