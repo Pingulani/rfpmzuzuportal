@@ -52,25 +52,6 @@ const EditableNumberField = ({ initialValue, onSave, disabled, className }: { in
   );
 };
 
-const EditableTextField = ({ initialValue, onSave, disabled, className }: { initialValue: string, onSave: (val: string) => void, disabled?: boolean, className: string }) => {
-  return (
-    <input
-      type="text"
-      defaultValue={initialValue}
-      disabled={disabled}
-      onBlur={event => {
-        const themeValue = event.currentTarget.value.trim();
-        if (themeValue !== initialValue) onSave(themeValue);
-      }}
-      onKeyDown={event => {
-        if (event.key === 'Enter') event.currentTarget.blur();
-      }}
-      className={className}
-      placeholder="Enter Sunday service theme"
-    />
-  );
-};
-
 export default function ZonesMatrixDashboard() {
   const [activeServiceType, setActiveServiceType] = useState<'Sunday Service' | 'Midweek Service'>('Sunday Service');
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth() + 1);
@@ -164,25 +145,6 @@ export default function ZonesMatrixDashboard() {
     } catch (err: any) {
       console.error('Error updating service field:', err);
       alert('Failed to save changes: ' + err.message);
-    } finally {
-      setSavingServiceId(null);
-    }
-  };
-
-  const handleServiceThemeUpdate = async (serviceId: string, value: string) => {
-    if (!serviceId) return;
-    setSavingServiceId(serviceId);
-    setErrorMsg(null);
-    try {
-      const { error } = await supabase
-        .from('services')
-        .update({ theme: value || null })
-        .eq('id', serviceId);
-
-      if (error) throw error;
-      await loadData();
-    } catch (err) {
-      setErrorMsg(`Failed to save Sunday service theme: ${getErrorMessage(err)}`);
     } finally {
       setSavingServiceId(null);
     }
@@ -333,7 +295,6 @@ export default function ZonesMatrixDashboard() {
       serviceIds,
       firstServiceId,
       dateStr: hasService ? primaryService.service_date : 'No Service Scheduled',
-      theme: primaryService?.theme || '',
       headcount,
       registered: registeredCount,
       soulsWon,
@@ -461,21 +422,6 @@ export default function ZonesMatrixDashboard() {
                         {wk.variance > 0 ? `+${wk.variance}` : wk.variance}
                       </span>
                     </div>
-
-                    {activeServiceType === 'Sunday Service' && (
-                      <label className="col-span-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
-                        <span className="mb-1 block text-xs font-bold uppercase text-gray-500">Sunday service theme · auto-saves</span>
-                        <EditableTextField
-                          key={`${wk.firstServiceId}-${wk.theme}`}
-                          initialValue={wk.theme}
-                          onSave={value => {
-                            if (wk.firstServiceId) void handleServiceThemeUpdate(wk.firstServiceId, value);
-                          }}
-                          disabled={!hasService || savingServiceId === wk.firstServiceId}
-                          className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-2 text-sm font-semibold text-gray-900 outline-none focus:border-[#3D0908] disabled:opacity-50"
-                        />
-                      </label>
-                    )}
 
                   </div>
                 </div>
