@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, LoaderCircle, Search, UserPlus, UsersRound, X } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Download, LoaderCircle, Search, UserPlus, UsersRound, X } from 'lucide-react';
+import html2canvas from 'html2canvas-pro';
 import { getOrCreateService } from '../../services/attendanceService';
 import { supabase } from '../../utils/supabase';
 
@@ -63,6 +64,7 @@ export default function ConferenceRegistration({
   const [externalPhone, setExternalPhone] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -115,6 +117,13 @@ export default function ConferenceRegistration({
   const selectedService = CONFERENCE_SERVICES.find(service => service.key === selectedServiceKey) || CONFERENCE_SERVICES[0];
   const serviceRegistrations = registrations.filter(registration => registration.service_key === selectedServiceKey);
   const checkedInCount = serviceRegistrations.filter(registration => registration.checked_in_at).length;
+  const serviceGuestCount = attendees.filter(attendee =>
+    attendee.member_id === null
+    && serviceRegistrations.some(registration => registration.attendee_id === attendee.id)
+  ).length;
+  const serviceHeadcount = members.length + serviceGuestCount;
+  const conferenceHeadcount = new Set(registrations.map(registration => registration.attendee_id)).size;
+  const totalConferenceChecks = registrations.filter(registration => registration.checked_in_at).length;
   const query = search.trim().toLowerCase();
 
   const visibleMembers = useMemo(() => members.filter(member => {
@@ -131,6 +140,43 @@ export default function ConferenceRegistration({
   );
 
   const reloadRoster = () => setReloadVersion(version => version + 1);
+
+  const handleExportPng = async () => {
+    const element = document.getElementById('conference-export-container');
+    if (!element) {
+      setErrorMessage('Could not find the conference report to export.');
+      return;
+    }
+
+    setExporting(true);
+    setErrorMessage(null);
+    try {
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        onclone: clonedDocument => {
+          const roster = clonedDocument.getElementById('conference-roster-scroll');
+          if (roster) {
+            roster.style.maxHeight = 'none';
+            roster.style.overflow = 'visible';
+          }
+          clonedDocument.querySelectorAll<HTMLElement>('#conference-roster-scroll thead').forEach(header => {
+            header.style.position = 'static';
+          });
+        },
+      });
+      const link = document.createElement('a');
+      link.download = `6_in_1_Conference_${selectedService.key}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setErrorMessage(`Could not export the conference report: ${message}`);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const addOtherBranchAttendee = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -392,13 +438,23 @@ export default function ConferenceRegistration({
   };
 
   return (
-    <div className="w-full max-w-6xl space-y-5">
+    <div id="conference-export-container" className="w-full max-w-6xl space-y-5">
       <section className="rounded-2xl bg-[#3D0908] p-5 text-white shadow-lg md:p-7">
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/70">December 3–6, 2026</p>
         <h2 className="mt-1 text-xl font-black sm:text-2xl">6 in 1 Conference</h2>
         <p className="mt-2 max-w-3xl text-sm text-white/80">
           Open a service to see the Mzuzu Branch member list and check people in. Add visitors from other branches to the selected service.
         </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-white/15 bg-black/10 px-4 py-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">Unique registered attendees</p>
+            <p className="mt-1 text-2xl font-black">{conferenceHeadcount}</p>
+          </div>
+          <div className="rounded-xl border border-white/15 bg-black/10 px-4 py-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">Total check-ins across services</p>
+            <p className="mt-1 text-2xl font-black">{totalConferenceChecks}</p>
+          </div>
+        </div>
         <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {CONFERENCE_SERVICES.map(service => {
             const present = registrations.filter(item => item.service_key === service.key && item.checked_in_at).length;
@@ -442,17 +498,35 @@ export default function ConferenceRegistration({
             <p className="mt-1 text-xs text-slate-500">{selectedService.time} · {loadingMembers ? 'Loading Mzuzu members…' : `${members.length} Mzuzu members`}</p>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
-            <div className="rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
-              Checked in: {checkedInCount}
+            <div className="flex flex-wrap gap-2">
+              <div className="rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
+                Head count: {serviceHeadcount}
+              </div>
+              <div className="rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
+                Checked in: {checkedInCount}
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddBranchForm(open => !open)}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#3D0908] px-3 py-2.5 text-xs font-black text-white hover:bg-black"
-            >
-              {showAddBranchForm ? <X className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-              {showAddBranchForm ? 'Cancel' : 'Add member from another branch'}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleExportPng()}
+                disabled={exporting || loading || loadingMembers}
+                data-html2canvas-ignore="true"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#3D0908]/20 px-3 py-2.5 text-xs font-black text-[#3D0908] hover:bg-[#3D0908]/5 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {exporting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                {exporting ? 'Exporting…' : 'Export PNG'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAddBranchForm(open => !open)}
+                data-html2canvas-ignore="true"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#3D0908] px-3 py-2.5 text-xs font-black text-white hover:bg-black"
+              >
+                {showAddBranchForm ? <X className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+                {showAddBranchForm ? 'Cancel' : 'Add member from another branch'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -463,7 +537,7 @@ export default function ConferenceRegistration({
         )}
 
         {showAddBranchForm && (
-          <form onSubmit={addOtherBranchAttendee} className="mt-4 grid gap-3 rounded-xl border border-[#3D0908]/15 bg-[#3D0908]/[0.03] p-4 sm:grid-cols-3">
+          <form onSubmit={addOtherBranchAttendee} data-html2canvas-ignore="true" className="mt-4 grid gap-3 rounded-xl border border-[#3D0908]/15 bg-[#3D0908]/[0.03] p-4 sm:grid-cols-3">
             <label className="text-xs font-bold text-slate-700">
               Full name
               <input required value={externalName} onChange={event => setExternalName(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900 outline-none focus:border-[#3D0908]" />
@@ -485,10 +559,10 @@ export default function ConferenceRegistration({
           </form>
         )}
 
-        {errorMessage && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-800">{errorMessage}</p>}
-        {successMessage && <p role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">{successMessage}</p>}
+        {errorMessage && <p role="alert" data-html2canvas-ignore="true" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-800">{errorMessage}</p>}
+        {successMessage && <p role="status" data-html2canvas-ignore="true" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">{successMessage}</p>}
 
-        <div className="mb-3 mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div data-html2canvas-ignore="true" className="mb-3 mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h4 className="text-xs font-black uppercase tracking-wider text-slate-700">
             Mzuzu members and {visibleGuests.length} other-branch {visibleGuests.length === 1 ? 'attendee' : 'attendees'}
           </h4>
@@ -504,7 +578,7 @@ export default function ConferenceRegistration({
           </div>
         </div>
 
-        <div className="max-h-[65vh] overflow-x-auto overflow-y-auto rounded-xl border border-slate-200">
+        <div id="conference-roster-scroll" className="max-h-[65vh] overflow-x-auto overflow-y-auto rounded-xl border border-slate-200">
           {loading || loadingMembers ? (
             <div className="flex items-center justify-center gap-2 py-12 text-xs font-semibold text-slate-500">
               <LoaderCircle className="h-4 w-4 animate-spin" /> Loading service attendance…
@@ -536,6 +610,7 @@ export default function ConferenceRegistration({
                           type="button"
                           onClick={() => void toggleMemberCheckIn(member, attendee, registration)}
                           disabled={saving}
+                          data-html2canvas-ignore="true"
                           className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-black uppercase tracking-wide disabled:opacity-60 ${
                             checkedIn ? 'bg-[#3D0908] text-white hover:bg-black' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
                           }`}
@@ -561,6 +636,7 @@ export default function ConferenceRegistration({
                           type="button"
                           onClick={() => void toggleGuestCheckIn(attendee, registration)}
                           disabled={saving}
+                          data-html2canvas-ignore="true"
                           className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-black uppercase tracking-wide disabled:opacity-60 ${
                             checkedIn ? 'bg-[#3D0908] text-white hover:bg-black' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
                           }`}
