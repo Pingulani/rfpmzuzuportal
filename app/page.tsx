@@ -13,6 +13,7 @@ import DashboardActivityCharts from '../components/check-in/DashboardActivityCha
 import TeamsDirectory from '../components/check-in/TeamsDirectory';
 import ConferenceRegistration from '../components/check-in/ConferenceRegistration';
 import LoginPage from '../components/auth/LoginPage';
+import { getValidServiceDates } from '../utils/serviceDates';
 import {
   Search,
   Edit3,
@@ -91,21 +92,6 @@ function getAuthSnapshot() {
 
 function getServerAuthSnapshot() {
   return false;
-}
-
-function getValidServiceDates(year: number, month: number, targetDayOfWeek: number) {
-  const dates = [];
-  const date = new Date(year, month - 1, 1);
-  while (date.getMonth() === month - 1) {
-    if (date.getDay() === targetDayOfWeek) {
-      const yyyy = date.getFullYear();
-      const mm = String(date.getMonth() + 1).padStart(2, '0');
-      const dd = String(date.getDate()).padStart(2, '0');
-      dates.push(`${yyyy}-${mm}-${dd}`);
-    }
-    date.setDate(date.getDate() + 1);
-  }
-  return dates;
 }
 
 function getLocalDateString(date: Date) {

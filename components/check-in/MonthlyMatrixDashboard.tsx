@@ -2,8 +2,9 @@
 
 import { useState, useEffect, Fragment } from 'react';
 import { supabase } from '../../utils/supabase';
+import { getValidServiceDates } from '../../utils/serviceDates';
 import { getMonthlyZoneReport } from '../../services/monthlyReportService';
-import { Calendar, Users, Download, AlertCircle } from 'lucide-react';
+import { Calendar, CalendarPlus, Users, Download, AlertCircle } from 'lucide-react';
 import html2canvas from 'html2canvas-pro';
 
 const MONTHS = [
@@ -15,6 +16,12 @@ const YEARS = Array.from(
   { length: Math.max(1, new Date().getFullYear() + 4 - FIRST_REPORT_YEAR + 1) },
   (_, index) => FIRST_REPORT_YEAR + index
 );
+
+function getErrorMessage(error: unknown) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error) return String(error.message);
+  return String(error);
+}
 
 const ZONE_GROUPS = [
   { groupName: "ZONES", items: ["Zone 1", "Zone 2", "Zone 3", "Zone 4"] },
@@ -45,6 +52,25 @@ const EditableNumberField = ({ initialValue, onSave, disabled, className }: { in
   );
 };
 
+const EditableTextField = ({ initialValue, onSave, disabled, className }: { initialValue: string, onSave: (val: string) => void, disabled?: boolean, className: string }) => {
+  return (
+    <input
+      type="text"
+      defaultValue={initialValue}
+      disabled={disabled}
+      onBlur={event => {
+        const themeValue = event.currentTarget.value.trim();
+        if (themeValue !== initialValue) onSave(themeValue);
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Enter') event.currentTarget.blur();
+      }}
+      className={className}
+      placeholder="Enter Sunday service theme"
+    />
+  );
+};
+
 export default function ZonesMatrixDashboard() {
   const [activeServiceType, setActiveServiceType] = useState<'Sunday Service' | 'Midweek Service'>('Sunday Service');
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth() + 1);
@@ -55,6 +81,8 @@ export default function ZonesMatrixDashboard() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [visionTarget, setVisionTarget] = useState<number>(350);
   const [savingServiceId, setSavingServiceId] = useState<string | null>(null);
+  const [schedulingServices, setSchedulingServices] = useState(false);
+  const [scheduleMessage, setScheduleMessage] = useState<string | null>(null);
 
   const theme = activeServiceType === 'Sunday Service' 
     ? {
@@ -138,6 +166,69 @@ export default function ZonesMatrixDashboard() {
       alert('Failed to save changes: ' + err.message);
     } finally {
       setSavingServiceId(null);
+    }
+  };
+
+  const handleServiceThemeUpdate = async (serviceId: string, value: string) => {
+    if (!serviceId) return;
+    setSavingServiceId(serviceId);
+    setErrorMsg(null);
+    try {
+      const { error } = await supabase
+        .from('services')
+        .update({ theme: value || null })
+        .eq('id', serviceId);
+
+      if (error) throw error;
+      await loadData();
+    } catch (err) {
+      setErrorMsg(`Failed to save Sunday service theme: ${getErrorMessage(err)}`);
+    } finally {
+      setSavingServiceId(null);
+    }
+  };
+
+  const handleScheduleMonth = async () => {
+    setSchedulingServices(true);
+    setScheduleMessage(null);
+    setErrorMsg(null);
+
+    const targetDay = activeServiceType === 'Sunday Service' ? 0 : 3;
+    const dates = getValidServiceDates(selectedYear, selectedMonth, targetDay);
+    const firstDate = dates[0];
+    const lastDate = dates[dates.length - 1];
+
+    try {
+      const { data: existingServices, error: existingError } = await supabase
+        .from('services')
+        .select('service_date')
+        .gte('service_date', firstDate)
+        .lte('service_date', lastDate)
+        .eq('service_type', activeServiceType);
+
+      if (existingError) throw existingError;
+
+      const existingDates = new Set((existingServices || []).map(service => service.service_date));
+      const missingDates = dates.filter(date => !existingDates.has(date));
+
+      if (missingDates.length > 0) {
+        const { error: insertError } = await supabase
+          .from('services')
+          .insert(missingDates.map(service_date => ({ service_date, service_type: activeServiceType })));
+
+        if (insertError) throw insertError;
+      }
+
+      setScheduleMessage(
+        missingDates.length > 0
+          ? `Scheduled ${missingDates.length} ${activeServiceType === 'Sunday Service' ? 'Sunday' : 'Midweek'} services for ${MONTHS[selectedMonth - 1]} ${selectedYear}.`
+          : `All ${activeServiceType === 'Sunday Service' ? 'Sunday' : 'Midweek'} services for ${MONTHS[selectedMonth - 1]} ${selectedYear} are already scheduled.`
+      );
+      await loadData();
+    } catch (err) {
+      setErrorMsg(`Could not schedule services: ${getErrorMessage(err)}`);
+    } finally {
+      setSchedulingServices(false);
     }
   };
 
@@ -242,6 +333,7 @@ export default function ZonesMatrixDashboard() {
       serviceIds,
       firstServiceId,
       dateStr: hasService ? primaryService.service_date : 'No Service Scheduled',
+      theme: primaryService?.theme || '',
       headcount,
       registered: registeredCount,
       soulsWon,
@@ -278,11 +370,26 @@ export default function ZonesMatrixDashboard() {
           <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="p-2 text-sm font-black uppercase bg-gray-50 border border-gray-300 rounded-lg outline-none">
             {YEARS.map(y => (<option key={y} value={y}>{y}</option>))}
           </select>
+          <button
+            type="button"
+            onClick={() => void handleScheduleMonth()}
+            disabled={schedulingServices}
+            className={`px-4 py-2 text-sm font-black uppercase rounded-lg transition-all flex items-center gap-2 ${theme.bgPrimary} text-white ${theme.hover} disabled:opacity-60`}
+          >
+            <CalendarPlus className="w-4 h-4" />
+            {schedulingServices ? 'Scheduling…' : `Schedule all ${activeServiceType === 'Sunday Service' ? 'Sundays' : 'Midweek services'}`}
+          </button>
           <button onClick={handleDownload} className={`px-4 py-2 text-sm font-black uppercase rounded-lg transition-all flex items-center gap-2 ${theme.bgPrimary} text-white ${theme.hover}`}>
             <Download className="w-4 h-4" /> Export Report
           </button>
         </div>
       </div>
+
+      {scheduleMessage && (
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+          {scheduleMessage}
+        </p>
+      )}
 
       {errorMsg && (
         <div className="bg-[#3D0908]/5 border border-[#3D0908]/20 text-[#3D0908] px-4 py-3 rounded-xl flex items-center gap-3 text-sm font-bold">
@@ -354,6 +461,21 @@ export default function ZonesMatrixDashboard() {
                         {wk.variance > 0 ? `+${wk.variance}` : wk.variance}
                       </span>
                     </div>
+
+                    {activeServiceType === 'Sunday Service' && (
+                      <label className="col-span-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
+                        <span className="mb-1 block text-xs font-bold uppercase text-gray-500">Sunday service theme · auto-saves</span>
+                        <EditableTextField
+                          key={`${wk.firstServiceId}-${wk.theme}`}
+                          initialValue={wk.theme}
+                          onSave={value => {
+                            if (wk.firstServiceId) void handleServiceThemeUpdate(wk.firstServiceId, value);
+                          }}
+                          disabled={!hasService || savingServiceId === wk.firstServiceId}
+                          className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-2 text-sm font-semibold text-gray-900 outline-none focus:border-[#3D0908] disabled:opacity-50"
+                        />
+                      </label>
+                    )}
 
                   </div>
                 </div>
