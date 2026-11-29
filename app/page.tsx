@@ -796,6 +796,7 @@ export default function PortalDashboard() {
       {activeTab === 'conference' && (
         <ConferenceRegistration
           members={members}
+          loadingMembers={loadingMembers}
           onSundayAttendanceChange={serviceId => {
             if (selectedServiceId === serviceId) {
               void fetchServiceAttendance(serviceId);
