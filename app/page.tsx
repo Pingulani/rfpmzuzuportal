@@ -39,6 +39,7 @@ import {
   LogOut,
   CalendarDays,
   KeyRound,
+  ChartNoAxesCombined,
 } from 'lucide-react';
 
 const MONTHS = [
@@ -85,7 +86,7 @@ function getLocalDateString(date: Date) {
 }
 
 export default function PortalDashboard() {
-  const [activeTab, setActiveTab] = useState<'zones' | 'teams' | 'teamDirectory' | 'checkin' | 'members' | 'conference'>('checkin');
+  const [activeTab, setActiveTab] = useState<'zones' | 'teams' | 'teamDirectory' | 'checkin' | 'members' | 'conference' | 'graphs'>('checkin');
   const [members, setMembers] = useState<any[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDarkMode = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
@@ -454,6 +455,7 @@ export default function PortalDashboard() {
             <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.2em] text-white/45">Workspace</p>
             {[
               { id: 'checkin' as const, label: 'Dashboard', icon: LayoutDashboard },
+              { id: 'graphs' as const, label: 'Graphs', icon: ChartNoAxesCombined },
               { id: 'conference' as const, label: '6 in 1 Conference', icon: CalendarDays },
               { id: 'members' as const, label: 'Member Management', icon: UsersRound },
               { id: 'teamDirectory' as const, label: 'Teams', icon: UsersRound },
@@ -540,6 +542,8 @@ export default function PortalDashboard() {
               <h1 className="text-base md:text-xl font-black text-[#3D0908] mt-0.5">
                 {activeTab === 'checkin'
                   ? 'Dashboard'
+                  : activeTab === 'graphs'
+                    ? 'Graphs'
                   : activeTab === 'conference'
                     ? '6 in 1 Conference'
                     : activeTab === 'members'
@@ -607,82 +611,6 @@ export default function PortalDashboard() {
               </div>
               <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-lg bg-black text-white flex items-center justify-center"><UsersRound className="w-4 h-4 sm:w-5 sm:h-5" /></div>
             </div>
-          </div>
-
-          <section aria-labelledby="team-chart-title" className="order-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1 mb-5">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3D0908]">People &amp; teams</p>
-                <h2 id="team-chart-title" className="text-base md:text-lg font-black text-slate-800 mt-1">Active members by team</h2>
-              </div>
-              <p className="text-xs text-slate-500">{loadingMembers ? 'Loading teams…' : `${activeTeams.length} active ${activeTeams.length === 1 ? 'team' : 'teams'}`}</p>
-            </div>
-            {loadingMembers ? (
-              <p className="py-8 text-center text-sm text-slate-400">Loading member data…</p>
-            ) : chartTeams.length === 0 ? (
-              <p className="py-8 text-center text-sm text-slate-500">No active team assignments to chart yet.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <svg
-                  viewBox="0 0 820 320"
-                  role="img"
-                  aria-label={`Line chart of active members by team: ${chartTeams.map(team => `${team.name}, ${team.memberCount}`).join('; ')}`}
-                  className="h-[300px] w-full min-w-[680px] overflow-visible"
-                >
-                  <text x="20" y="120" transform="rotate(-90 20 120)" textAnchor="middle" className="fill-slate-500 text-[10px] font-semibold">
-                    Active members
-                  </text>
-                  {[0, 1, 2, 3, 4].map(tick => {
-                    const y = 205 - tick * 42.5;
-                    const value = Math.round((teamChartMax * tick) / 4);
-                    return (
-                      <g key={tick}>
-                        <line x1="95" y1={y} x2="795" y2={y} className="stroke-slate-200" strokeDasharray={tick === 0 ? undefined : '4 5'} />
-                        <text x="84" y={y + 4} textAnchor="end" className="fill-slate-500 text-[10px]">{value}</text>
-                      </g>
-                    );
-                  })}
-                  {teamChartPoints.length > 1 && (
-                    <polyline
-                      points={teamChartLine}
-                      fill="none"
-                      stroke="#3D0908"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  )}
-                  {teamChartPoints.map((point, index) => (
-                    <g key={point.name}>
-                      <title>{`${point.name}: ${point.memberCount} active members`}</title>
-                      <circle cx={point.x} cy={point.y} r="5.5" fill={index === 0 ? '#B9913B' : '#3D0908'} stroke="white" strokeWidth="2" />
-                      <text x={point.x} y={point.y - 12} textAnchor="middle" className="fill-slate-700 text-[11px] font-black">
-                        {point.memberCount}
-                      </text>
-                      <text
-                        x={point.x - 4}
-                        y="244"
-                        textAnchor="end"
-                        transform={`rotate(-25 ${point.x - 4} 244)`}
-                        className="fill-slate-600 text-[10px] font-semibold"
-                      >
-                        {point.name}
-                      </text>
-                    </g>
-                  ))}
-                </svg>
-                <ul className="sr-only">
-                  {chartTeams.map(team => <li key={team.name}>{team.name}: {team.memberCount} active members</li>)}
-                </ul>
-                {activeTeams.length > chartTeams.length && (
-                  <p className="pt-1 text-[11px] text-slate-400">Showing the 6 teams with the most active members.</p>
-                )}
-              </div>
-            )}
-          </section>
-
-          <div className="order-4">
-            <DashboardActivityCharts key={rankingRefreshKey} />
           </div>
 
           <div className="order-1 w-full rounded-2xl border border-gray-200 bg-white p-4 shadow-xl md:p-6">
@@ -816,6 +744,75 @@ export default function PortalDashboard() {
             </div>
           )}
           </div>
+        </div>
+      )}
+
+      {activeTab === 'graphs' && (
+        <div className="flex w-full max-w-6xl flex-col gap-5">
+          <section aria-labelledby="team-chart-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
+            <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3D0908]">People &amp; teams</p>
+                <h2 id="team-chart-title" className="mt-1 text-base font-black text-slate-800 md:text-lg">Active members by team</h2>
+              </div>
+              <p className="text-xs text-slate-500">{loadingMembers ? 'Loading teams…' : `${activeTeams.length} active ${activeTeams.length === 1 ? 'team' : 'teams'}`}</p>
+            </div>
+            {loadingMembers ? (
+              <p className="py-8 text-center text-sm text-slate-400">Loading member data…</p>
+            ) : chartTeams.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-500">No active team assignments to chart yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <svg
+                  viewBox="0 0 820 320"
+                  role="img"
+                  aria-label={`Line chart of active members by team: ${chartTeams.map(team => `${team.name}, ${team.memberCount}`).join('; ')}`}
+                  className="h-[300px] w-full min-w-[680px] overflow-visible"
+                >
+                  <text x="20" y="120" transform="rotate(-90 20 120)" textAnchor="middle" className="fill-slate-500 text-[10px] font-semibold">
+                    Active members
+                  </text>
+                  {[0, 1, 2, 3, 4].map(tick => {
+                    const y = 205 - tick * 42.5;
+                    const value = Math.round((teamChartMax * tick) / 4);
+                    return (
+                      <g key={tick}>
+                        <line x1="95" y1={y} x2="795" y2={y} className="stroke-slate-200" strokeDasharray={tick === 0 ? undefined : '4 5'} />
+                        <text x="84" y={y + 4} textAnchor="end" className="fill-slate-500 text-[10px]">{value}</text>
+                      </g>
+                    );
+                  })}
+                  {teamChartPoints.length > 1 && (
+                    <polyline points={teamChartLine} fill="none" stroke="#3D0908" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  )}
+                  {teamChartPoints.map((point, index) => (
+                    <g key={point.name}>
+                      <title>{`${point.name}: ${point.memberCount} active members`}</title>
+                      <circle cx={point.x} cy={point.y} r="5.5" fill={index === 0 ? '#B9913B' : '#3D0908'} stroke="white" strokeWidth="2" />
+                      <text x={point.x} y={point.y - 12} textAnchor="middle" className="fill-slate-700 text-[11px] font-black">{point.memberCount}</text>
+                      <text
+                        x={point.x - 4}
+                        y="244"
+                        textAnchor="end"
+                        transform={`rotate(-25 ${point.x - 4} 244)`}
+                        className="fill-slate-600 text-[10px] font-semibold"
+                      >
+                        {point.name}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+                <ul className="sr-only">
+                  {chartTeams.map(team => <li key={team.name}>{team.name}: {team.memberCount} active members</li>)}
+                </ul>
+                {activeTeams.length > chartTeams.length && (
+                  <p className="pt-1 text-[11px] text-slate-400">Showing the 6 teams with the most active members.</p>
+                )}
+              </div>
+            )}
+          </section>
+
+          <DashboardActivityCharts key={rankingRefreshKey} />
         </div>
       )}
 

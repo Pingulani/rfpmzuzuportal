@@ -40,7 +40,7 @@ interface ConferenceRegistrationProps {
 const CONFERENCE_SERVICES = [
   { key: 'ministers-conference', name: 'Ministers Conference', day: 'Thursday, Dec 3', serviceDate: '2026-12-03', serviceType: 'Conference - Ministers Conference', time: '6:00 PM – 8:00 PM' },
   { key: 'testimonies-birthings-service', name: 'Testimonies Birthings Service', day: 'Friday, Dec 4', serviceDate: '2026-12-04', serviceType: 'Conference - Testimonies Birthings Service', time: '6:00 PM – 8:00 PM' },
-  { key: 'flamboyant-ladies-conference', name: 'Flamboyant Ladies Conference', day: 'Saturday, Dec 5', serviceDate: '2026-12-05', serviceType: 'Conference - Flamboyant Ladies Conference', time: '12:00 PM – 4:00 PM' },
+  { key: 'pretty-ladies-pray', name: 'Pretty Ladies Pray', day: 'Saturday, Dec 5', serviceDate: '2026-12-05', serviceType: 'Conference - Pretty Ladies Pray', time: '12:00 PM – 4:00 PM' },
   { key: 'men-of-purpose-conference', name: 'Men of Purpose Conference', day: 'Saturday, Dec 5', serviceDate: '2026-12-05', serviceType: 'Conference - Men of Purpose Conference', time: '12:30 PM – 4:30 PM' },
   { key: 'new-season-activation-service', name: 'New Season Activation Service', day: 'Sunday, Dec 6', serviceDate: '2026-12-06', serviceType: 'Sunday Service', time: '8:00 AM – 10:30 AM' },
   { key: 'marriage-courtship-relationship-conference', name: 'Marriage, Courtship & Relationship Conference', day: 'Sunday, Dec 6', serviceDate: '2026-12-06', serviceType: 'Conference - Marriage, Courtship & Relationship Conference', time: '12:00 PM – 4:30 PM' },
