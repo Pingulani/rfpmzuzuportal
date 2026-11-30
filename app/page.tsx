@@ -582,7 +582,7 @@ export default function PortalDashboard() {
       {/* 1. SERVICE CHECK-IN TAB */}
       {activeTab === 'checkin' && (
         <div className="flex w-full max-w-6xl flex-col gap-5">
-          <div className="order-2 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+          <div className="order-1 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
             <div className="bg-white rounded-xl border border-[#3D0908]/15 p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2">
               <div>
                 <p className="text-[10px] md:text-xs font-bold uppercase tracking-wider text-slate-400">Active Members</p>
@@ -613,7 +613,7 @@ export default function PortalDashboard() {
             </div>
           </div>
 
-          <div className="order-1 w-full rounded-2xl border border-gray-200 bg-white p-4 shadow-xl md:p-6">
+          <div className="order-2 w-full rounded-2xl border border-gray-200 bg-white p-4 shadow-xl md:p-6">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6 pb-4 border-b border-gray-200">
             <div>
               <h2 className="text-xl font-black text-gray-900 uppercase tracking-wide flex items-center gap-2">
