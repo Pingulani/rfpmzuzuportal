@@ -10,7 +10,9 @@ import {
 
 export default function DashboardActivityCharts() {
   const [members, setMembers] = useState<MemberAttendanceRanking[]>([]);
+  const [zeroCheckInMembers, setZeroCheckInMembers] = useState<MemberAttendanceRanking[]>([]);
   const [teams, setTeams] = useState<TeamAttendanceRanking[]>([]);
+  const [memberView, setMemberView] = useState<'most-active' | 'zero-check-ins'>('most-active');
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -22,6 +24,7 @@ export default function DashboardActivityCharts() {
         const rankings = await getAttendanceRankings();
         if (cancelled) return;
         setMembers(rankings.members);
+        setZeroCheckInMembers(rankings.zeroCheckInMembers);
         setTeams(rankings.teams);
       } catch (error) {
         if (!cancelled) {
@@ -41,6 +44,7 @@ export default function DashboardActivityCharts() {
   const topTeams = teams.slice(0, 6);
   const maxTeamCheckIns = topTeams[0]?.checkIns || 1;
   const maxMemberCheckIns = members[0]?.checkIns || 1;
+  const displayedMembers = memberView === 'most-active' ? members : zeroCheckInMembers;
 
   return (
     <section className="grid gap-5 xl:grid-cols-2" aria-label="Attendance activity rankings">
@@ -86,21 +90,53 @@ export default function DashboardActivityCharts() {
       </article>
 
       <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
-        <div className="mb-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3D0908]">Member recognition</p>
-          <h2 className="mt-1 text-base font-black text-black md:text-lg">Top 100 most active members</h2>
-          <p className="mt-1 text-xs text-slate-500">Active members ranked by total lifetime check-ins.</p>
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3D0908]">Member recognition</p>
+            <h2 className="mt-1 text-base font-black text-black md:text-lg">
+              {memberView === 'most-active' ? 'Top 100 most active members' : 'Members with 0 check-ins'}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              {memberView === 'most-active'
+                ? 'Active members ranked by total lifetime check-ins.'
+                : 'Active members with no recorded lifetime check-ins.'}
+            </p>
+          </div>
+          <div className="flex shrink-0 rounded-lg border border-slate-200 p-1" aria-label="Member attendance view">
+            <button
+              type="button"
+              aria-pressed={memberView === 'most-active'}
+              onClick={() => setMemberView('most-active')}
+              className={`rounded-md px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                memberView === 'most-active' ? 'bg-[#3D0908] text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Most active
+            </button>
+            <button
+              type="button"
+              aria-pressed={memberView === 'zero-check-ins'}
+              onClick={() => setMemberView('zero-check-ins')}
+              className={`rounded-md px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                memberView === 'zero-check-ins' ? 'bg-[#3D0908] text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              0 check-ins ({zeroCheckInMembers.length})
+            </button>
+          </div>
         </div>
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" />Loading attendance…</div>
         ) : errorMessage ? (
           <p role="alert" className="flex items-start gap-2 rounded-lg bg-[#3D0908]/5 p-3 text-xs font-medium text-[#3D0908]"><AlertCircle className="h-4 w-4 shrink-0" />{errorMessage}</p>
-        ) : members.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-500">No active member attendance records yet.</p>
+        ) : displayedMembers.length === 0 ? (
+          <p className="py-10 text-center text-sm text-slate-500">
+            {memberView === 'most-active' ? 'No active member attendance records yet.' : 'All active members have at least one check-in.'}
+          </p>
         ) : (
           <ol className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto">
-            {members.map((member, index) => (
+            {displayedMembers.map((member, index) => (
               <li key={member.memberId} className="grid grid-cols-[1.75rem_minmax(0,1fr)_minmax(3rem,8rem)_2rem] items-center gap-2 py-2.5">
                 <span className={`text-xs font-black ${index === 0 ? 'text-rfp-gold-ink' : index < 3 ? 'text-[#3D0908]' : 'text-slate-400'}`}>{String(index + 1).padStart(2, '0')}</span>
                 <div className="min-w-0">
