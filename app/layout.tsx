@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: "RFPM Mzuzu Branch Portal",
+  title: "RFP Mzuzu Branch Portal",
   description: "Church membership and attendance management portal",
   icons: {
     icon: [
