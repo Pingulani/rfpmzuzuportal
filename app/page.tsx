@@ -128,8 +128,9 @@ export default function PortalDashboard() {
 
   useEffect(() => {
     let active = true;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      if (event === 'PASSWORD_RECOVERY') return;
       setIsAuthenticated(Boolean(session));
       setAuthUserEmail(session?.user.email || null);
       setAuthError(null);

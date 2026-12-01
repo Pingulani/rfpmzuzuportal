@@ -217,7 +217,7 @@ export default function DashboardActivityCharts() {
 
         {memberView === 'zero-check-ins' && !loading && !errorMessage && (
           <div className="mb-4 space-y-3">
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_minmax(9rem,0.65fr)_minmax(9rem,0.65fr)_auto]">
+            <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               <label className="relative block">
                 <span className="sr-only">Search zero-check-in members</span>
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -251,19 +251,21 @@ export default function DashboardActivityCharts() {
                   {assignedTeams.map(team => <option key={team} value={team}>{team}</option>)}
                 </select>
               </label>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[11px] text-slate-500">
+                Showing {filteredZeroCheckInMembers.length} of {zeroCheckInMembers.length} active members with no check-ins.
+              </p>
               <button
                 type="button"
                 onClick={downloadFollowUpList}
                 disabled={filteredZeroCheckInMembers.length === 0}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#3D0908]/20 px-3 py-2 text-xs font-bold text-[#3D0908] transition hover:bg-[#3D0908]/5 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#3D0908]/20 px-3 py-2 text-xs font-bold text-[#3D0908] transition hover:bg-[#3D0908]/5 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 <Download className="h-4 w-4" />
                 Export CSV ({filteredZeroCheckInMembers.length})
               </button>
             </div>
-            <p className="text-[11px] text-slate-500">
-              Showing {filteredZeroCheckInMembers.length} of {zeroCheckInMembers.length} active members with no check-ins.
-            </p>
             {followUpError && (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{followUpError}</p>
             )}
