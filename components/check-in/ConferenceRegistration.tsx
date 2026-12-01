@@ -40,10 +40,10 @@ interface ConferenceRegistrationProps {
 const CONFERENCE_SERVICES = [
   { key: 'ministers-conference', name: 'Ministers Conference', day: 'Thursday, Dec 3', serviceDate: '2026-12-03', serviceType: 'Conference - Ministers Conference', time: '6:00 PM – 8:00 PM' },
   { key: 'testimonies-birthings-service', name: 'Testimonies Birthings Service', day: 'Friday, Dec 4', serviceDate: '2026-12-04', serviceType: 'Conference - Testimonies Birthings Service', time: '6:00 PM – 8:00 PM' },
-  { key: 'pretty-ladies-pray', name: 'Pretty Ladies Pray', day: 'Saturday, Dec 5', serviceDate: '2026-12-05', serviceType: 'Conference - Pretty Ladies Pray', time: '12:00 PM – 4:00 PM' },
+  { key: 'pretty-ladies-pray', name: 'Glamorous Ladies Conference', day: 'Saturday, Dec 5', serviceDate: '2026-12-05', serviceType: 'Conference - Pretty Ladies Pray', time: '12:00 PM – 4:00 PM' },
   { key: 'men-of-purpose-conference', name: 'Men of Purpose Conference', day: 'Saturday, Dec 5', serviceDate: '2026-12-05', serviceType: 'Conference - Men of Purpose Conference', time: '12:30 PM – 4:30 PM' },
   { key: 'new-season-activation-service', name: 'New Season Activation Service', day: 'Sunday, Dec 6', serviceDate: '2026-12-06', serviceType: 'Sunday Service', time: '8:00 AM – 10:30 AM' },
-  { key: 'marriage-courtship-relationship-conference', name: 'Marriage, Courtship & Relationship Conference', day: 'Sunday, Dec 6', serviceDate: '2026-12-06', serviceType: 'Conference - Marriage, Courtship & Relationship Conference', time: '12:00 PM – 4:30 PM' },
+  { key: 'marriage-courtship-relationship-conference', name: 'Marriage, Courtship and Singlehood Conference', day: 'Sunday, Dec 6', serviceDate: '2026-12-06', serviceType: 'Conference - Marriage, Courtship & Relationship Conference', time: '12:00 PM – 4:30 PM' },
 ] as const;
 
 const SUNDAY_SERVICE_KEY = 'new-season-activation-service';
@@ -507,9 +507,18 @@ export default function ConferenceRegistration({
             <p className="mt-1 text-2xl font-black">{totalConferenceChecks}</p>
           </div>
         </div>
-        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 border-t border-white/15 pt-5">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-[0.14em] text-white">Conference services</h3>
+              <p className="mt-1 text-[11px] text-white/65">Select a service to manage its registrations and attendance.</p>
+            </div>
+            <span className="text-[10px] font-bold text-white/60">6 SERVICES</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CONFERENCE_SERVICES.map(service => {
             const present = registrations.filter(item => item.service_key === service.key && item.checked_in_at).length;
+            const isSelected = selectedServiceKey === service.key;
             return (
               <button
                 type="button"
@@ -524,21 +533,39 @@ export default function ConferenceRegistration({
                   setErrorMessage(null);
                   setSuccessMessage(null);
                 }}
-                aria-pressed={selectedServiceKey === service.key}
-                className={`rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                  selectedServiceKey === service.key
-                    ? 'border-rfp-gold bg-white/15'
-                    : 'border-white/15 bg-black/10 hover:bg-white/10'
+                aria-pressed={isSelected}
+                className={`group relative flex min-h-36 flex-col justify-between overflow-hidden rounded-xl border bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rfp-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#3D0908] disabled:cursor-not-allowed disabled:opacity-60 ${
+                  isSelected
+                    ? 'border-rfp-gold ring-2 ring-rfp-gold/40'
+                    : 'border-slate-200 hover:border-[#3D0908]/40'
                 }`}
               >
-                <span className="block text-xs font-black">{service.name}</span>
-                <span className="mt-1 block text-[11px] text-white/75">{service.day} · {service.time}</span>
-                <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-rfp-gold">
-                  <UsersRound className="h-3 w-3" /> {present} checked in
+                <span className="flex items-start justify-between gap-3">
+                  <span className={`inline-flex rounded-md px-2 py-1 text-[9px] font-black uppercase tracking-[0.1em] ${
+                    isSelected ? 'bg-[#3D0908] text-white' : 'bg-[#3D0908]/5 text-[#3D0908]'
+                  }`}>
+                    {service.day.split(',')[0]}
+                  </span>
+                  {isSelected && <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[#3D0908]" />}
+                </span>
+                <span className="mt-3 block text-sm font-black leading-snug text-slate-900">{service.name}</span>
+                <span className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+                      <CalendarDays aria-hidden="true" className="h-3 w-3 shrink-0 text-[#3D0908]" />
+                      {service.day.split(', ')[1]}
+                    </span>
+                    <span className="mt-1 block text-[10px] font-semibold text-slate-500">{service.time}</span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#3D0908]/5 px-2.5 py-1.5 text-[10px] font-bold text-[#3D0908]">
+                    <UsersRound aria-hidden="true" className="h-3 w-3" />
+                    {present}
+                  </span>
                 </span>
               </button>
             );
           })}
+          </div>
         </div>
       </section>
 
