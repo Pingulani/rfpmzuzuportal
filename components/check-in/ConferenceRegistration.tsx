@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, CheckCircle2, Download, FileText, LoaderCircle, Search, UserPlus, UsersRound, X } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Download, FileText, LoaderCircle, Printer, Search, UserPlus, UsersRound, X } from 'lucide-react';
 import html2canvas from 'html2canvas-pro';
 import { getOrCreateService } from '../../services/attendanceService';
 import { supabase } from '../../utils/supabase';
@@ -256,7 +256,7 @@ export default function ConferenceRegistration({
   };
 
   const handleExportReportPng = async () => {
-    if (!reportType) return;
+    if (reportType !== 'summary') return;
     setExporting(true);
     setReportError(null);
     try {
@@ -297,6 +297,95 @@ export default function ConferenceRegistration({
       setReportError(`Could not export the conference report: ${message}`);
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handlePrintAttendeeReport = () => {
+    setReportError(null);
+    try {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) throw new Error('Your browser blocked the report window. Allow pop-ups and try again.');
+      printWindow.opener = null;
+
+      const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character] || character);
+
+      const mzuzuRows = checkedInMzuzuMembers.length
+        ? checkedInMzuzuMembers.map((member, index) => `<tr><td>${index + 1}</td><td>${escapeHtml(member.full_name)}</td></tr>`).join('')
+        : '<tr><td colspan="2" class="empty">No Mzuzu Branch members checked in.</td></tr>';
+      const otherBranchRows = checkedInOtherBranchAttendees.length
+        ? checkedInOtherBranchAttendees.map((attendee, index) => (
+          `<tr><td>${index + 1}</td><td>${escapeHtml(attendee.full_name)}</td><td>${escapeHtml(attendee.branch_name)}</td></tr>`
+        )).join('')
+        : '<tr><td colspan="3" class="empty">No other-branch attendees checked in.</td></tr>';
+
+      printWindow.document.open();
+      printWindow.document.write(`<!doctype html>
+        <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>6 in 1 Conference - ${escapeHtml(selectedService.name)} Attendees</title>
+            <style>
+              @page { size: A4 portrait; margin: 16mm; }
+              * { box-sizing: border-box; }
+              body { margin: 0; color: #1e293b; font: 12px Arial, sans-serif; }
+              header { padding: 22px 24px; color: #fff; background: #3D0908; border-bottom: 5px solid #B98A3C; }
+              header p { margin: 0; color: #e7dada; font-size: 10px; }
+              h1 { margin: 8px 0; font-size: 22px; }
+              h2 { margin: 0 0 6px; font-size: 16px; }
+              main { padding-top: 20px; }
+              section { margin: 0 0 24px; }
+              .section-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+              .section-title h3 { margin: 0; color: #3D0908; font-size: 14px; text-transform: uppercase; }
+              .section-title p { margin: 0; color: #64748b; font-size: 10px; }
+              table { width: 100%; border-collapse: collapse; }
+              thead { display: table-header-group; }
+              tr { page-break-inside: avoid; }
+              th { padding: 9px 10px; color: #fff; background: #3D0908; text-align: left; font-size: 10px; text-transform: uppercase; }
+              td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+              th:first-child, td:first-child { width: 48px; }
+              .empty { padding: 16px 10px; color: #64748b; text-align: center; }
+              footer { margin-top: 20px; padding-top: 8px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 10px; }
+            </style>
+          </head>
+          <body>
+            <header>
+              <p>DECEMBER 3–6, 2026</p>
+              <h1>6 in 1 Conference</h1>
+              <h2>${escapeHtml(selectedService.name)}</h2>
+              <p>${escapeHtml(selectedService.day)} · ${escapeHtml(selectedService.time)}</p>
+            </header>
+            <main>
+              <section>
+                <div class="section-title"><h3>Mzuzu Branch members</h3><p>Checked in: ${checkedInMzuzuMembers.length}</p></div>
+                <table>
+                  <thead><tr><th>No.</th><th>Attendee name</th></tr></thead>
+                  <tbody>${mzuzuRows}</tbody>
+                </table>
+              </section>
+              <section>
+                <div class="section-title"><h3>Other branches</h3><p>Checked in: ${checkedInOtherBranchAttendees.length}</p></div>
+                <table>
+                  <thead><tr><th>No.</th><th>Attendee name</th><th>Branch</th></tr></thead>
+                  <tbody>${otherBranchRows}</tbody>
+                </table>
+              </section>
+            </main>
+            <footer>Generated ${new Date().toLocaleDateString('en-GB')}</footer>
+          </body>
+        </html>`);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.setTimeout(() => printWindow.print(), 300);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setReportError(`Could not prepare the attendee PDF: ${message}`);
     }
   };
 
@@ -995,12 +1084,23 @@ export default function ConferenceRegistration({
               </button>
               <button
                 type="button"
-                onClick={() => void handleExportReportPng()}
+                onClick={() => {
+                  if (reportType === 'attendees') handlePrintAttendeeReport();
+                  else void handleExportReportPng();
+                }}
                 disabled={exporting}
                 className="inline-flex items-center gap-2 rounded-lg bg-[#3D0908] px-4 py-2.5 text-xs font-black text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {exporting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                {exporting ? 'Exporting…' : 'Export PNG'}
+                {reportType === 'attendees'
+                  ? <Printer className="h-4 w-4" />
+                  : exporting
+                    ? <LoaderCircle className="h-4 w-4 animate-spin" />
+                    : <Download className="h-4 w-4" />}
+                {reportType === 'attendees'
+                  ? 'Print / Save PDF'
+                  : exporting
+                    ? 'Exporting…'
+                    : 'Export PNG'}
               </button>
             </div>
           </div>
