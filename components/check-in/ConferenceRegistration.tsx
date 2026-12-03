@@ -316,13 +316,15 @@ export default function ConferenceRegistration({
       })[character] || character);
 
       const mzuzuRows = checkedInMzuzuMembers.length
-        ? checkedInMzuzuMembers.map((member, index) => `<tr><td>${index + 1}</td><td>${escapeHtml(member.full_name)}</td></tr>`).join('')
-        : '<tr><td colspan="2" class="empty">No Mzuzu Branch members checked in.</td></tr>';
+        ? checkedInMzuzuMembers.map((member, index) => (
+          `<tr><td>${index + 1}</td><td>${escapeHtml(member.full_name)}</td><td>${escapeHtml(member.phone || member.phone_number || 'Not provided')}</td></tr>`
+        )).join('')
+        : '<tr><td colspan="3" class="empty">No Mzuzu Branch members checked in.</td></tr>';
       const otherBranchRows = checkedInOtherBranchAttendees.length
         ? checkedInOtherBranchAttendees.map((attendee, index) => (
-          `<tr><td>${index + 1}</td><td>${escapeHtml(attendee.full_name)}</td><td>${escapeHtml(attendee.branch_name)}</td></tr>`
+          `<tr><td>${index + 1}</td><td>${escapeHtml(attendee.full_name)}</td><td>${escapeHtml(attendee.branch_name)}</td><td>${escapeHtml(attendee.phone_number || 'Not provided')}</td></tr>`
         )).join('')
-        : '<tr><td colspan="3" class="empty">No other-branch attendees checked in.</td></tr>';
+        : '<tr><td colspan="4" class="empty">No other-branch attendees checked in.</td></tr>';
 
       printWindow.document.open();
       printWindow.document.write(`<!doctype html>
@@ -365,14 +367,14 @@ export default function ConferenceRegistration({
               <section>
                 <div class="section-title"><h3>Mzuzu Branch members</h3><p>Checked in: ${checkedInMzuzuMembers.length}</p></div>
                 <table>
-                  <thead><tr><th>No.</th><th>Attendee name</th></tr></thead>
+                  <thead><tr><th>No.</th><th>Attendee name</th><th>Contact</th></tr></thead>
                   <tbody>${mzuzuRows}</tbody>
                 </table>
               </section>
               <section>
                 <div class="section-title"><h3>Other branches</h3><p>Checked in: ${checkedInOtherBranchAttendees.length}</p></div>
                 <table>
-                  <thead><tr><th>No.</th><th>Attendee name</th><th>Branch</th></tr></thead>
+                  <thead><tr><th>No.</th><th>Attendee name</th><th>Branch</th><th>Contact</th></tr></thead>
                   <tbody>${otherBranchRows}</tbody>
                 </table>
               </section>
@@ -1025,6 +1027,7 @@ export default function ConferenceRegistration({
                           <tr className="bg-[#3D0908] text-[10px] uppercase tracking-wider text-white">
                             <th className="w-16 px-3 py-2.5">No.</th>
                             <th className="px-3 py-2.5">Attendee name</th>
+                            <th className="px-3 py-2.5">Contact</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200">
@@ -1032,10 +1035,11 @@ export default function ConferenceRegistration({
                             <tr key={member.id}>
                               <td className="px-3 py-2.5 text-slate-500">{index + 1}</td>
                               <td className="px-3 py-2.5 font-semibold text-slate-800">{member.full_name}</td>
+                              <td className="px-3 py-2.5 text-slate-600">{member.phone || member.phone_number || 'Not provided'}</td>
                             </tr>
                           ))}
                           {checkedInMzuzuMembers.length === 0 && (
-                            <tr><td colSpan={2} className="px-3 py-5 text-center text-slate-500">No Mzuzu Branch members checked in.</td></tr>
+                            <tr><td colSpan={3} className="px-3 py-5 text-center text-slate-500">No Mzuzu Branch members checked in.</td></tr>
                           )}
                         </tbody>
                       </table>
@@ -1052,6 +1056,7 @@ export default function ConferenceRegistration({
                             <th className="w-16 px-3 py-2.5">No.</th>
                             <th className="px-3 py-2.5">Attendee name</th>
                             <th className="px-3 py-2.5">Branch</th>
+                            <th className="px-3 py-2.5">Contact</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200">
@@ -1060,10 +1065,11 @@ export default function ConferenceRegistration({
                               <td className="px-3 py-2.5 text-slate-500">{index + 1}</td>
                               <td className="px-3 py-2.5 font-semibold text-slate-800">{attendee.full_name}</td>
                               <td className="px-3 py-2.5 text-slate-600">{attendee.branch_name}</td>
+                              <td className="px-3 py-2.5 text-slate-600">{attendee.phone_number || 'Not provided'}</td>
                             </tr>
                           ))}
                           {checkedInOtherBranchAttendees.length === 0 && (
-                            <tr><td colSpan={3} className="px-3 py-5 text-center text-slate-500">No other-branch attendees checked in.</td></tr>
+                            <tr><td colSpan={4} className="px-3 py-5 text-center text-slate-500">No other-branch attendees checked in.</td></tr>
                           )}
                         </tbody>
                       </table>
