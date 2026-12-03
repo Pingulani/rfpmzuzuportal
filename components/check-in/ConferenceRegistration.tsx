@@ -171,6 +171,7 @@ export default function ConferenceRegistration({
   const conferenceHeadcount = new Set(registrations.map(registration => registration.attendee_id)).size;
   const totalConferenceChecks = registrations.filter(registration => registration.checked_in_at).length;
   const manualHeadcount = headcounts[selectedServiceKey] || 0;
+  const variance = manualHeadcount - checkedInCount;
   const selectedSoulsWon = soulsWon[selectedServiceKey] || 0;
   const query = search.trim().toLowerCase();
 
@@ -990,7 +991,7 @@ export default function ConferenceRegistration({
                   <section className="py-6">
                     <h3 className="text-sm font-black uppercase tracking-wider text-[#3D0908]">Service attendance summary</h3>
                     <p className="mt-1 text-xs text-slate-500">Attendance recorded for this service only.</p>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">People checked in</p>
                         <p className="mt-2 text-3xl font-black text-[#3D0908]">{checkedInCount}</p>
@@ -998,6 +999,10 @@ export default function ConferenceRegistration({
                       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Headcount</p>
                         <p className="mt-2 text-3xl font-black text-[#3D0908]">{manualHeadcount}</p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">VAR</p>
+                        <p className="mt-2 text-3xl font-black text-[#3D0908]">{variance}</p>
                       </div>
                       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Souls won</p>
