@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, CheckCircle2, Download, LoaderCircle, Search, UserPlus, UsersRound, X } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Download, FileText, LoaderCircle, Search, UserPlus, UsersRound, X } from 'lucide-react';
 import html2canvas from 'html2canvas-pro';
 import { getOrCreateService } from '../../services/attendanceService';
 import { supabase } from '../../utils/supabase';
@@ -31,6 +31,17 @@ interface ConferenceServiceRegistration {
   synced_attendance: boolean;
 }
 
+interface ConferenceServiceRecord {
+  id: string;
+  service_date: string;
+  service_type: string;
+  manual_headcount: number | null;
+  souls_won: number | null;
+}
+
+type ConferenceReportType = 'summary' | 'attendees';
+type ServiceMetricField = 'manual_headcount' | 'souls_won';
+
 interface ConferenceRegistrationProps {
   members: ConferenceMember[];
   loadingMembers: boolean;
@@ -56,10 +67,14 @@ export default function ConferenceRegistration({
 }: ConferenceRegistrationProps) {
   const [attendees, setAttendees] = useState<ConferenceAttendee[]>([]);
   const [registrations, setRegistrations] = useState<ConferenceServiceRegistration[]>([]);
+  const [serviceRecords, setServiceRecords] = useState<ConferenceServiceRecord[]>([]);
   const selectedServiceKeyRef = useRef<string>(CONFERENCE_SERVICES[0].key);
   const [headcounts, setHeadcounts] = useState<Record<string, number>>({});
   const [headcountDraft, setHeadcountDraft] = useState('0');
+  const [soulsWon, setSoulsWon] = useState<Record<string, number>>({});
+  const [soulsWonDraft, setSoulsWonDraft] = useState('0');
   const [selectedServiceKey, setSelectedServiceKey] = useState<string>(CONFERENCE_SERVICES[0].key);
+  const [reportType, setReportType] = useState<ConferenceReportType | null>(null);
   const [search, setSearch] = useState('');
   const [showAddBranchForm, setShowAddBranchForm] = useState(false);
   const [externalName, setExternalName] = useState('');
@@ -68,10 +83,12 @@ export default function ConferenceRegistration({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingHeadcount, setSavingHeadcount] = useState(false);
+  const [savingSoulsWon, setSavingSoulsWon] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -107,7 +124,7 @@ export default function ConferenceRegistration({
 
       const { data: serviceData, error: serviceError } = await supabase
         .from('services')
-        .select('service_date, service_type, manual_headcount')
+        .select('id, service_date, service_type, manual_headcount, souls_won')
         .in('service_date', [...new Set(CONFERENCE_SERVICES.map(service => service.serviceDate))]);
 
       if (serviceError) {
@@ -121,14 +138,23 @@ export default function ConferenceRegistration({
       if (!cancelled) {
         setAttendees((attendeeData || []) as ConferenceAttendee[]);
         setRegistrations((registrationData || []) as ConferenceServiceRegistration[]);
+        setServiceRecords((serviceData || []) as ConferenceServiceRecord[]);
         const headcountValues = Object.fromEntries(CONFERENCE_SERVICES.map(service => {
           const serviceRecord = serviceData?.find(record =>
             record.service_date === service.serviceDate && record.service_type === service.serviceType
           );
           return [service.key, Number(serviceRecord?.manual_headcount) || 0];
         }));
+        const soulsWonValues = Object.fromEntries(CONFERENCE_SERVICES.map(service => {
+          const serviceRecord = serviceData?.find(record =>
+            record.service_date === service.serviceDate && record.service_type === service.serviceType
+          );
+          return [service.key, Number(serviceRecord?.souls_won) || 0];
+        }));
         setHeadcounts(headcountValues);
+        setSoulsWon(soulsWonValues);
         setHeadcountDraft(String(headcountValues[selectedServiceKeyRef.current] || 0));
+        setSoulsWonDraft(String(soulsWonValues[selectedServiceKeyRef.current] || 0));
         setLoading(false);
       }
     };
@@ -145,6 +171,7 @@ export default function ConferenceRegistration({
   const conferenceHeadcount = new Set(registrations.map(registration => registration.attendee_id)).size;
   const totalConferenceChecks = registrations.filter(registration => registration.checked_in_at).length;
   const manualHeadcount = headcounts[selectedServiceKey] || 0;
+  const selectedSoulsWon = soulsWon[selectedServiceKey] || 0;
   const query = search.trim().toLowerCase();
 
   const visibleMembers = useMemo(() => members.filter(member => {
@@ -160,74 +187,127 @@ export default function ConferenceRegistration({
     && (!query || `${attendee.full_name} ${attendee.branch_name} ${attendee.phone_number || ''}`.toLowerCase().includes(query))
   );
 
+  const checkedInMzuzuMembers = members
+    .filter(member => {
+      const attendee = attendees.find(item => item.member_id === member.id);
+      return Boolean(attendee && serviceRegistrations.some(
+        registration => registration.attendee_id === attendee.id && registration.checked_in_at,
+      ));
+    })
+    .sort((first, second) => first.full_name.localeCompare(second.full_name));
+  const checkedInOtherBranchAttendees = attendees
+    .filter(attendee => attendee.member_id === null && serviceRegistrations.some(
+      registration => registration.attendee_id === attendee.id && registration.checked_in_at,
+    ))
+    .sort((first, second) => first.full_name.localeCompare(second.full_name));
+
   const reloadRoster = () => setReloadVersion(version => version + 1);
 
-  const saveHeadcount = async (value: number) => {
-    if (savingHeadcount || value === manualHeadcount) return;
-    setSavingHeadcount(true);
+  const saveServiceMetric = async (field: ServiceMetricField, value: number) => {
+    const currentValue = field === 'manual_headcount' ? manualHeadcount : selectedSoulsWon;
+    const isBusy = field === 'manual_headcount' ? savingHeadcount : savingSoulsWon;
+    if (isBusy || value === currentValue) return;
+    if (field === 'manual_headcount') setSavingHeadcount(true);
+    else setSavingSoulsWon(true);
     setErrorMessage(null);
 
     try {
-      const serviceId = await getOrCreateService(selectedService.serviceDate, selectedService.serviceType);
-      if (!serviceId) {
-        setErrorMessage(`Could not prepare ${selectedService.name} for saving its headcount.`);
-        return;
+      let serviceRecord = serviceRecords.find(record =>
+        record.service_date === selectedService.serviceDate && record.service_type === selectedService.serviceType
+      );
+      if (!serviceRecord) {
+        const serviceId = await getOrCreateService(selectedService.serviceDate, selectedService.serviceType);
+        if (!serviceId) {
+          setErrorMessage(`Could not prepare ${selectedService.name} to save this value.`);
+          return;
+        }
+        serviceRecord = {
+          id: serviceId,
+          service_date: selectedService.serviceDate,
+          service_type: selectedService.serviceType,
+          manual_headcount: null,
+          souls_won: null,
+        };
       }
 
       const { error } = await supabase
         .from('services')
-        .update({ manual_headcount: value })
-        .eq('id', serviceId);
+        .update({ [field]: value })
+        .eq('id', serviceRecord.id);
 
       if (error) {
-        setErrorMessage(`Could not save ${selectedService.name} headcount: ${error.message}`);
+        setErrorMessage(`Could not save ${selectedService.name} ${field === 'manual_headcount' ? 'headcount' : 'souls won'}: ${error.message}`);
         return;
       }
 
-      setHeadcounts(current => ({ ...current, [selectedServiceKey]: value }));
+      if (field === 'manual_headcount') setHeadcounts(current => ({ ...current, [selectedServiceKey]: value }));
+      else setSoulsWon(current => ({ ...current, [selectedServiceKey]: value }));
+      setServiceRecords(current => [
+        ...current.filter(record => record.id !== serviceRecord.id),
+        { ...serviceRecord, [field]: value },
+      ]);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      setErrorMessage(`Could not save ${selectedService.name} headcount: ${message}`);
+      setErrorMessage(`Could not save ${selectedService.name} ${field === 'manual_headcount' ? 'headcount' : 'souls won'}: ${message}`);
     } finally {
-      setSavingHeadcount(false);
+      if (field === 'manual_headcount') setSavingHeadcount(false);
+      else setSavingSoulsWon(false);
     }
   };
 
-  const handleExportPng = async () => {
-    const element = document.getElementById('conference-export-container');
-    if (!element) {
-      setErrorMessage('Could not find the conference report to export.');
-      return;
-    }
-
+  const handleExportReportPng = async () => {
+    if (!reportType) return;
     setExporting(true);
-    setErrorMessage(null);
+    setReportError(null);
     try {
+      await new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+      const element = document.getElementById(`conference-${reportType}-report`);
+      if (!element) throw new Error('The report is not ready to export. Close it and open it again.');
+
       const canvas = await html2canvas(element, {
         scale: 2,
         backgroundColor: '#ffffff',
         useCORS: true,
+        logging: false,
+        windowWidth: Math.max(document.documentElement.clientWidth, element.scrollWidth),
+        windowHeight: Math.max(document.documentElement.clientHeight, element.scrollHeight),
         onclone: clonedDocument => {
-          const roster = clonedDocument.getElementById('conference-roster-scroll');
-          if (roster) {
-            roster.style.maxHeight = 'none';
-            roster.style.overflow = 'visible';
+          const clonedReport = clonedDocument.getElementById(`conference-${reportType}-report`);
+          if (clonedReport) {
+            clonedReport.style.width = `${element.scrollWidth}px`;
+            clonedReport.style.maxHeight = 'none';
+            clonedReport.style.overflow = 'visible';
           }
-          clonedDocument.querySelectorAll<HTMLElement>('#conference-roster-scroll thead').forEach(header => {
-            header.style.position = 'static';
+          clonedDocument.querySelectorAll<HTMLElement>('[data-conference-report-export-shell]').forEach(shell => {
+            shell.style.maxHeight = 'none';
+            shell.style.height = 'auto';
+            shell.style.overflow = 'visible';
           });
         },
       });
+      if (!canvas.width || !canvas.height) throw new Error('The report image was empty. Please try exporting again.');
       const link = document.createElement('a');
-      link.download = `6_in_1_Conference_${selectedService.key}.png`;
+      link.download = `6_in_1_Conference_${selectedService.key}_${reportType}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      setErrorMessage(`Could not export the conference report: ${message}`);
+      setReportError(`Could not export the conference report: ${message}`);
     } finally {
       setExporting(false);
     }
+  };
+
+  const openReport = (type: ConferenceReportType) => {
+    setReportError(null);
+    setReportType(type);
+  };
+
+  const closeReport = () => {
+    setReportType(null);
+    setReportError(null);
   };
 
   const addOtherBranchAttendee = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -528,6 +608,7 @@ export default function ConferenceRegistration({
                   setSelectedServiceKey(service.key);
                   selectedServiceKeyRef.current = service.key;
                   setHeadcountDraft(String(headcounts[service.key] || 0));
+                  setSoulsWonDraft(String(soulsWon[service.key] || 0));
                   setSearch('');
                   setShowAddBranchForm(false);
                   setErrorMessage(null);
@@ -580,7 +661,7 @@ export default function ConferenceRegistration({
             <p className="mt-1 text-xs text-slate-500">{selectedService.time} · {loadingMembers ? 'Loading Mzuzu members…' : `${members.length} Mzuzu members`}</p>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 sm:justify-end">
               <label className="flex items-center gap-2 rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
                 Headcount
                 <input
@@ -592,10 +673,28 @@ export default function ConferenceRegistration({
                   onBlur={() => {
                     const value = Math.max(0, Number.parseInt(headcountDraft, 10) || 0);
                     setHeadcountDraft(String(value));
-                    void saveHeadcount(value);
+                    void saveServiceMetric('manual_headcount', value);
                   }}
                   disabled={savingHeadcount}
                   aria-label={`${selectedService.name} headcount`}
+                  className="w-20 rounded-md border border-[#3D0908]/20 bg-white px-2 py-1 text-sm font-black text-[#3D0908] outline-none focus:border-[#3D0908] disabled:opacity-60"
+                />
+              </label>
+              <label className="flex items-center gap-2 rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
+                Souls won
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={soulsWonDraft}
+                  onChange={event => setSoulsWonDraft(event.target.value)}
+                  onBlur={() => {
+                    const value = Math.max(0, Number.parseInt(soulsWonDraft, 10) || 0);
+                    setSoulsWonDraft(String(value));
+                    void saveServiceMetric('souls_won', value);
+                  }}
+                  disabled={savingSoulsWon}
+                  aria-label={`${selectedService.name} souls won`}
                   className="w-20 rounded-md border border-[#3D0908]/20 bg-white px-2 py-1 text-sm font-black text-[#3D0908] outline-none focus:border-[#3D0908] disabled:opacity-60"
                 />
               </label>
@@ -606,13 +705,23 @@ export default function ConferenceRegistration({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => void handleExportPng()}
-                disabled={exporting || loading || loadingMembers}
+                onClick={() => openReport('summary')}
+                disabled={loading || loadingMembers || savingHeadcount || savingSoulsWon}
                 data-html2canvas-ignore="true"
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#3D0908]/20 px-3 py-2.5 text-xs font-black text-[#3D0908] hover:bg-[#3D0908]/5 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {exporting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                {exporting ? 'Exporting…' : 'Export PNG'}
+                <FileText className="h-4 w-4" />
+                View check-in summary
+              </button>
+              <button
+                type="button"
+                onClick={() => openReport('attendees')}
+                disabled={loading || loadingMembers || savingHeadcount || savingSoulsWon}
+                data-html2canvas-ignore="true"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#3D0908]/20 px-3 py-2.5 text-xs font-black text-[#3D0908] hover:bg-[#3D0908]/5 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <UsersRound className="h-4 w-4" />
+                View attendance names
               </button>
               <button
                 type="button"
@@ -753,6 +862,150 @@ export default function ConferenceRegistration({
           )}
         </div>
       </section>
+
+      {reportType && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="conference-report-title">
+          <div data-conference-report-export-shell className="flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-wider text-[#3D0908]">6 in 1 Conference · {selectedService.day}</p>
+                <h3 id="conference-report-title" className="mt-1 text-base font-black text-slate-900">
+                  {reportType === 'summary' ? 'Check-in and headcount report' : 'Attendee names report'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeReport}
+                aria-label="Close report"
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div data-conference-report-export-shell className="overflow-auto p-3 sm:p-6">
+              <article
+                id={`conference-${reportType}-report`}
+                className="mx-auto w-full max-w-3xl bg-white p-5 text-slate-900 sm:p-8"
+              >
+                <header className="border-b-4 border-[#B98A3C] bg-[#3D0908] px-5 py-5 text-white sm:px-7">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">December 3–6, 2026</p>
+                  <h1 className="mt-2 text-xl font-black sm:text-2xl">6 in 1 Conference</h1>
+                  <h2 className="mt-2 text-base font-bold">{selectedService.name}</h2>
+                  <p className="mt-1 text-xs text-white/75">{selectedService.day} · {selectedService.time}</p>
+                </header>
+
+                {reportType === 'summary' ? (
+                  <section className="py-6">
+                    <h3 className="text-sm font-black uppercase tracking-wider text-[#3D0908]">Service attendance summary</h3>
+                    <p className="mt-1 text-xs text-slate-500">Attendance recorded for this service only.</p>
+                    <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">People checked in</p>
+                        <p className="mt-2 text-3xl font-black text-[#3D0908]">{checkedInCount}</p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Headcount</p>
+                        <p className="mt-2 text-3xl font-black text-[#3D0908]">{manualHeadcount}</p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Souls won</p>
+                        <p className="mt-2 text-3xl font-black text-[#3D0908]">{selectedSoulsWon}</p>
+                      </div>
+                    </div>
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                      <p className="rounded-lg bg-[#3D0908]/5 px-4 py-3 text-xs font-semibold text-slate-700">
+                        Mzuzu Branch check-ins <span className="float-right font-black text-[#3D0908]">{checkedInMzuzuMembers.length}</span>
+                      </p>
+                      <p className="rounded-lg bg-[#3D0908]/5 px-4 py-3 text-xs font-semibold text-slate-700">
+                        Other-branch check-ins <span className="float-right font-black text-[#3D0908]">{checkedInOtherBranchAttendees.length}</span>
+                      </p>
+                    </div>
+                  </section>
+                ) : (
+                  <section className="space-y-6 py-6">
+                    <div>
+                      <div className="mb-3 flex items-end justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-black uppercase tracking-wider text-[#3D0908]">Mzuzu Branch members</h3>
+                          <p className="mt-1 text-xs text-slate-500">Checked in: {checkedInMzuzuMembers.length}</p>
+                        </div>
+                      </div>
+                      <table className="w-full border-collapse text-left text-xs">
+                        <thead>
+                          <tr className="bg-[#3D0908] text-[10px] uppercase tracking-wider text-white">
+                            <th className="w-16 px-3 py-2.5">No.</th>
+                            <th className="px-3 py-2.5">Attendee name</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {checkedInMzuzuMembers.map((member, index) => (
+                            <tr key={member.id}>
+                              <td className="px-3 py-2.5 text-slate-500">{index + 1}</td>
+                              <td className="px-3 py-2.5 font-semibold text-slate-800">{member.full_name}</td>
+                            </tr>
+                          ))}
+                          {checkedInMzuzuMembers.length === 0 && (
+                            <tr><td colSpan={2} className="px-3 py-5 text-center text-slate-500">No Mzuzu Branch members checked in.</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div>
+                      <div className="mb-3">
+                        <h3 className="text-sm font-black uppercase tracking-wider text-[#3D0908]">Other branches</h3>
+                        <p className="mt-1 text-xs text-slate-500">Checked in: {checkedInOtherBranchAttendees.length}</p>
+                      </div>
+                      <table className="w-full border-collapse text-left text-xs">
+                        <thead>
+                          <tr className="bg-[#3D0908] text-[10px] uppercase tracking-wider text-white">
+                            <th className="w-16 px-3 py-2.5">No.</th>
+                            <th className="px-3 py-2.5">Attendee name</th>
+                            <th className="px-3 py-2.5">Branch</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {checkedInOtherBranchAttendees.map((attendee, index) => (
+                            <tr key={attendee.id}>
+                              <td className="px-3 py-2.5 text-slate-500">{index + 1}</td>
+                              <td className="px-3 py-2.5 font-semibold text-slate-800">{attendee.full_name}</td>
+                              <td className="px-3 py-2.5 text-slate-600">{attendee.branch_name}</td>
+                            </tr>
+                          ))}
+                          {checkedInOtherBranchAttendees.length === 0 && (
+                            <tr><td colSpan={3} className="px-3 py-5 text-center text-slate-500">No other-branch attendees checked in.</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                )}
+
+                <footer className="border-t border-slate-200 pt-3 text-[10px] text-slate-500">
+                  Generated {new Date().toLocaleDateString('en-GB')}
+                </footer>
+              </article>
+            </div>
+
+            {reportError && <p role="alert" className="mx-4 mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800 sm:mx-6">{reportError}</p>}
+            <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
+              <button type="button" onClick={closeReport} className="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleExportReportPng()}
+                disabled={exporting}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#3D0908] px-4 py-2.5 text-xs font-black text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {exporting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                {exporting ? 'Exporting…' : 'Export PNG'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
