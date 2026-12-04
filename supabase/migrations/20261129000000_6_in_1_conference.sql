@@ -13,7 +13,7 @@ create table public.conference_service_registrations (
   service_key text not null check (service_key in (
     'ministers-conference',
     'testimonies-birthing-service',
-    'pretty-ladies-pray',
+    'glamorous-ladies-conference',
     'men-of-purpose-conference',
     'new-season-activation-service',
     'marriage-courtship-relationship-conference'
