@@ -1,13 +1,12 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=Rubik:ital,wght@0,300..900;1,300..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap");
 @import "tailwindcss";
 
 :root {
   color-scheme: light;
 
-  /* Typography Hierarchy */
-  --font-main: "Josefin Sans", "DM Sans", "Rubik", sans-serif;
-  --font-secondary: "DM Sans", "Rubik", sans-serif;
-  --font-third: "Rubik", "DM Sans", sans-serif;
+  /* Modern UI Typography Hierarchy */
+  --font-main: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-secondary: "Inter", system-ui, -apple-system, sans-serif;
 
   /* Light Mode: Royal Blue + Gold/Yellow Accents */
   --background: #f4f7fc;
@@ -56,8 +55,7 @@ html[data-theme="dark"] {
 
   --font-sans: var(--font-main);
   --font-secondary: var(--font-secondary);
-  --font-third: var(--font-third);
-  --font-mono: var(--font-third);
+  --font-mono: var(--font-secondary);
 }
 
 body {
@@ -70,7 +68,7 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Main Font: Josefin Sans */
+/* Main Font: Plus Jakarta Sans */
 h1,
 h2,
 h3,
@@ -82,25 +80,17 @@ h6,
   font-family: var(--font-main) !important;
 }
 
-/* Secondary Font: DM Sans */
+/* Secondary Font: Inter (Crisp Tables, Forms & Aligned Matrix Numbers) */
 table,
 th,
 td,
 input,
 select,
 textarea,
-.font-secondary {
+.font-secondary,
+.font-mono {
   font-family: var(--font-secondary) !important;
-}
-
-/* Third Font: Rubik */
-code,
-pre,
-kbd,
-samp,
-.font-mono,
-.font-third {
-  font-family: var(--font-third) !important;
+  font-variant-numeric: tabular-nums;
 }
 
 /* =========================================================
