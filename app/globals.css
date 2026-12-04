@@ -2,11 +2,11 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #111111;
-  --rfp-maroon: #3d0908;
-  --rfp-gold: #b9913b;
-  --rfp-gold-ink: #80611f;
-  --surface: #ffffff;
+  --foreground: #bd5e5e;
+  --rfp-maroon: #bb4240;
+  --rfp-gold: #0da6d4;
+  --rfp-gold-ink: #0da6d4;
+  --surface: #fcffd6;
   --surface-muted: #f9fafb;
   --surface-subtle: #f3f4f6;
   --border: #e5e7eb;
@@ -30,14 +30,14 @@ html[data-theme="dark"] {
   --color-rfp-maroon: var(--rfp-maroon);
   --color-rfp-gold: var(--rfp-gold);
   --color-rfp-gold-ink: var(--rfp-gold-ink);
-  --font-sans: "Century Gothic", Tahoma, Corbel, Arial, sans-serif;
-  --font-mono: "Century Gothic", Tahoma, Corbel, monospace;
+  --font-sans: "Josefin Sans", DM Sans, Josefin Sans, Rubik, sans-serif;
+  --font-mono: "Josefin Sans", DM Sans, Josefin Sans, Rubik, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Century Gothic", Tahoma, Corbel, Arial, sans-serif;
+  font-family: "Josefin Sans", DM Sans, Josefin Sans, Rubik, sans-serif;
   margin: 0;
 }
 
