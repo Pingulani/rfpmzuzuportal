@@ -3,80 +3,50 @@
 :root {
   color-scheme: light;
 
-  /* Golden Twilight Palette */
-  --twilight-midnight: #000814;
-  --twilight-oxford: #001d3d;
-  --twilight-prussian: #003566;
-  --twilight-amber: #ffc300;
-  --twilight-gold: #ffd60a;
+  /* Light Mode: Royal Blue + Gold/Yellow Accents */
+  --background: #f4f7fc;
+  --foreground: #0f172a;
 
-  /* Dark Sunset Palette */
-  --sunset-teal: #335c67;
-  --sunset-cream: #fff3b0;
-  --sunset-ochre: #e09f3e;
-  --sunset-crimson: #9e2a2b;
-  --sunset-oxblood: #540b0e;
-
-  /* Light Mode Semantic Tokens */
-  --background: #fffdf4;
-  --foreground: #001d3d;
-  --rfp-maroon: #540b0e;
-  --rfp-navy: #003566;
-  --rfp-teal: #335c67;
-  --rfp-crimson: #9e2a2b;
-  --rfp-gold: #e09f3e;
-  --rfp-gold-bright: #ffc300;
-  --rfp-gold-ink: #001d3d;
+  --rfp-royal: #1e3a8a;         /* Primary Royal Blue */
+  --rfp-royal-bright: #1d4ed8;  /* Hover Royal Blue */
+  --rfp-royal-deep: #172554;    /* Deep Royal Blue */
+  --rfp-gold: #f59e0b;          /* Rich Gold Accent */
+  --rfp-yellow: #facc15;        /* Bright Yellow Highlight */
+  --rfp-gold-ink: #0f172a;
 
   --surface: #ffffff;
-  --surface-muted: #fff8d6;
-  --surface-subtle: #fff3b0;
-  --border: rgba(0, 53, 102, 0.16);
+  --surface-muted: #eef3fb;
+  --surface-subtle: #e2e8f0;
+  --border: rgba(30, 58, 138, 0.16);
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  /* Dark Mode Semantic Tokens (Layered Twilight Navy + Dark Sunset Warmth) */
-  --background: #000814;
-  --foreground: #fff3b0;
-  --rfp-maroon: #540b0e;
-  --rfp-navy: #003566;
-  --rfp-teal: #335c67;
-  --rfp-crimson: #9e2a2b;
-  --rfp-gold: #ffc300;
-  --rfp-gold-bright: #ffd60a;
-  --rfp-gold-ink: #000814;
+  /* Dark Mode: Navy Blue + White & Yellow Accents */
+  --background: #060d1f;        /* Midnight Navy Canvas */
+  --foreground: #ffffff;        /* Crisp White Text */
 
-  --surface: #001d3d;
-  --surface-muted: #003566;
-  --surface-subtle: #335c67;
-  --border: rgba(255, 195, 0, 0.22);
+  --rfp-navy: #0f1d3d;          /* Elevated Navy Card */
+  --rfp-navy-deep: #091530;     /* Deep Navy Sidebar & Headers */
+  --rfp-navy-panel: #162952;    /* Nested Navy Wells & Inputs */
+  --rfp-navy-hover: #1e3a70;    /* Interactive Navy Hover */
+  --rfp-gold: #facc15;          /* Vibrant Yellow Accent */
+  --rfp-yellow: #fde047;        /* Bright Yellow Highlight */
+  --rfp-gold-ink: #060d1f;
+
+  --surface: #0f1d3d;
+  --surface-muted: #162952;
+  --surface-subtle: #1e3a70;
+  --border: rgba(250, 204, 21, 0.24);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-rfp-maroon: var(--rfp-maroon);
-  --color-rfp-navy: var(--rfp-navy);
-  --color-rfp-teal: var(--rfp-teal);
-  --color-rfp-crimson: var(--rfp-crimson);
+  --color-rfp-maroon: var(--rfp-royal);
   --color-rfp-gold: var(--rfp-gold);
-  --color-rfp-gold-bright: var(--rfp-gold-bright);
   --color-rfp-gold-ink: var(--rfp-gold-ink);
-
-  --color-twilight-midnight: var(--twilight-midnight);
-  --color-twilight-oxford: var(--twilight-oxford);
-  --color-twilight-prussian: var(--twilight-prussian);
-  --color-twilight-amber: var(--twilight-amber);
-  --color-twilight-gold: var(--twilight-gold);
-
-  --color-sunset-teal: var(--sunset-teal);
-  --color-sunset-cream: var(--sunset-cream);
-  --color-sunset-ochre: var(--sunset-ochre);
-  --color-sunset-crimson: var(--sunset-crimson);
-  --color-sunset-oxblood: var(--sunset-oxblood);
-
   --font-sans: "Josefin Sans", "DM Sans", "Rubik", sans-serif;
   --font-mono: "Josefin Sans", "DM Sans", "Rubik", monospace;
 }
@@ -92,81 +62,223 @@ body {
 }
 
 /* =========================================================
-   LIGHT MODE REFINEMENTS
+   1. LIGHT MODE: ROYAL BLUE + GOLD/YELLOW ACCENTS
    ========================================================= */
-html:not([data-theme="dark"]) :is(input, select, textarea) {
-  color-scheme: light;
-  background-color: #ffffff;
-  color: #001d3d;
-  border-color: rgba(0, 53, 102, 0.25);
+
+/* Override Sidebar & Maroon Gradients (background-image) -> Royal Blue Gradient */
+html:not([data-theme="dark"]) :is(
+  [class*="from-[#3D0908]"],
+  [class*="via-[#300807]"],
+  [class*="to-[#170707]"]
+) {
+  background-image: linear-gradient(to bottom, #1e3a8a, #172554, #0f172a) !important;
+  border-color: rgba(250, 204, 21, 0.35) !important;
 }
 
-html:not([data-theme="dark"]) :is(input, select, textarea):focus {
-  border-color: #003566;
-  outline-color: #ffc300;
+/* Loading & Login Dark Backdrop -> Deep Royal Navy */
+html:not([data-theme="dark"]) [class~="bg-[#170b0a]"] {
+  background-color: #0f172a !important;
+}
+
+/* Solid Maroon Backgrounds (Table Headers, Banners, Buttons, Active Pills) -> Royal Blue */
+html:not([data-theme="dark"]) :is(
+  [class~="bg-[#3D0908]"],
+  [class~="bg-[#3d0908]"]
+) {
+  background-color: #1e3a8a !important;
+}
+
+html:not([data-theme="dark"]) :is(
+  [class~="hover:bg-[#3D0908]"]:hover,
+  [class~="hover:bg-[#54110f]"]:hover
+) {
+  background-color: #1d4ed8 !important;
+}
+
+/* Translucent Maroon Wells -> Soft Royal Blue Tint */
+html:not([data-theme="dark"]) :is(
+  [class~="bg-[#3D0908]/5"],
+  [class~="bg-[#3D0908]/[0.03]"]
+) {
+  background-color: rgba(30, 58, 138, 0.06) !important;
+}
+
+html:not([data-theme="dark"]) :is(
+  [class~="bg-[#3D0908]/10"],
+  [class~="hover:bg-[#3D0908]/5"]:hover,
+  [class~="hover:bg-[#3D0908]/10"]:hover
+) {
+  background-color: rgba(30, 58, 138, 0.12) !important;
+}
+
+/* Solid & Muted Maroon Typography -> Royal Blue */
+html:not([data-theme="dark"]) :is(
+  [class~="text-[#3D0908]"],
+  [class~="text-[#3d0908]"],
+  [class~="hover:text-[#3D0908]"]:hover
+) {
+  color: #1e3a8a !important;
+}
+
+html:not([data-theme="dark"]) [class~="text-[#3D0908]/70"] {
+  color: rgba(30, 58, 138, 0.72) !important;
+}
+
+/* Maroon Borders & Focus Rings -> Royal Blue + Gold/Yellow Accents */
+html:not([data-theme="dark"]) [class~="border-[#3D0908]"] {
+  border-color: #1e3a8a !important;
+}
+
+html:not([data-theme="dark"]) :is(
+  [class~="border-[#3D0908]/15"],
+  [class~="border-[#3D0908]/20"],
+  [class~="border-[#3D0908]/30"],
+  [class~="hover:border-[#3D0908]/40"]:hover
+) {
+  border-color: rgba(30, 58, 138, 0.22) !important;
+}
+
+html:not([data-theme="dark"]) [class~="focus:border-[#3D0908]"]:focus {
+  border-color: #1e3a8a !important;
+}
+
+html:not([data-theme="dark"]) :is(
+  [class~="focus:ring-[#3D0908]"]:focus,
+  [class~="focus:ring-[#3D0908]/10"]:focus,
+  [class~="focus:ring-[#3D0908]/20"]:focus
+) {
+  --tw-ring-color: rgba(245, 158, 11, 0.45) !important;
+}
+
+/* Gold & Yellow Accents in Light Mode */
+html:not([data-theme="dark"]) :is(
+  [class*="border-rfp-gold"],
+  [class*="ring-rfp-gold"]
+) {
+  border-color: #f59e0b !important;
+  --tw-ring-color: #facc15 !important;
+}
+
+html:not([data-theme="dark"]) svg [stroke="#3D0908"] {
+  stroke: #1e3a8a !important;
+}
+
+html:not([data-theme="dark"]) svg [fill="#3D0908"] {
+  fill: #1e3a8a !important;
+}
+
+html:not([data-theme="dark"]) :is(input, select, textarea) {
+  color-scheme: light;
 }
 
 /* =========================================================
-   DARK MODE LAYERED OVERRIDES (Golden Twilight + Dark Sunset)
+   2. DARK MODE: NAVY BLUE + WHITE & YELLOW ACCENTS
    ========================================================= */
 
-/* Elevated Cards (#001D3D) sitting cleanly above Midnight Canvas (#000814) */
+/* Sidebar & Gradients -> Deep Navy Blue Gradient */
+html[data-theme="dark"] :is(
+  [class*="from-[#3D0908]"],
+  [class*="via-[#300807]"],
+  [class*="to-[#170707]"]
+) {
+  background-image: linear-gradient(to bottom, #0f1d3d, #091530, #050b1a) !important;
+  border-color: rgba(250, 204, 21, 0.28) !important;
+}
+
+/* Loading & Login Backdrop -> Midnight Navy */
+html[data-theme="dark"] [class~="bg-[#170b0a]"] {
+  background-color: #060d1f !important;
+}
+
+/* Solid Maroon Banners, Table Headers & Primary Buttons -> Navy Blue + Yellow Border */
+html[data-theme="dark"] :is(
+  [class~="bg-[#3D0908]"],
+  [class~="bg-[#3d0908]"]
+) {
+  background-color: #142850 !important;
+  border-color: rgba(250, 204, 21, 0.28) !important;
+}
+
+html[data-theme="dark"] :is(
+  [class~="hover:bg-[#3D0908]"]:hover,
+  [class~="hover:bg-[#54110f]"]:hover
+) {
+  background-color: #1e3a70 !important;
+}
+
+html[data-theme="dark"] :is(
+  [class~="bg-[#3D0908]/5"],
+  [class~="bg-[#3D0908]/10"],
+  [class~="bg-[#3D0908]/[0.03]"]
+) {
+  background-color: rgba(250, 204, 21, 0.08) !important;
+}
+
+html[data-theme="dark"] :is(
+  [class~="hover:bg-[#3D0908]/5"]:hover,
+  [class~="hover:bg-[#3D0908]/10"]:hover
+) {
+  background-color: rgba(250, 204, 21, 0.14) !important;
+}
+
+/* Elevated Navy Cards & Nested Surfaces */
 html[data-theme="dark"] .bg-white {
   background-color: var(--surface) !important;
 }
 
-/* Sidebar Contrast Preservation */
-html[data-theme="dark"] aside {
-  background-color: #540b0e !important;
-  border-right: 1px solid rgba(255, 195, 0, 0.22);
-}
-
 html[data-theme="dark"] aside .bg-white {
-  background-color: #001d3d !important;
+  background-color: #162952 !important;
 }
 
-/* Nested Wells & Table Headers (#003566) */
 html[data-theme="dark"] :is(.bg-gray-50, .bg-slate-50, .bg-\[\#fefce8\]) {
   background-color: var(--surface-muted) !important;
 }
 
-/* Pills, Secondary Badges & Subtle Containers (#335C67) */
 html[data-theme="dark"] :is(.bg-gray-100, .bg-slate-100, .bg-gray-200, .bg-slate-200, .bg-gray-300) {
   background-color: var(--surface-subtle) !important;
 }
 
-/* Primary & Secondary Typography */
-html[data-theme="dark"] :is(.text-black, .text-gray-900, .text-gray-800, .text-slate-900, .text-slate-800) {
-  color: #fff3b0 !important;
+/* Crisp White Primary Typography + Soft Ice-White Secondary + Yellow Highlights */
+html[data-theme="dark"] :is(
+  .text-black,
+  .text-gray-900,
+  .text-gray-800,
+  .text-slate-900,
+  .text-slate-800,
+  [class~="text-[#3D0908]"],
+  [class~="text-[#3d0908]"]
+) {
+  color: #ffffff !important;
 }
 
-html[data-theme="dark"] :is(.text-gray-700, .text-gray-600, .text-slate-700, .text-slate-600) {
-  color: rgba(255, 243, 176, 0.85) !important;
+html[data-theme="dark"] :is(
+  .text-gray-700,
+  .text-gray-600,
+  .text-slate-700,
+  .text-slate-600,
+  [class~="text-[#3D0908]/70"]
+) {
+  color: #dbeafe !important;
 }
 
 html[data-theme="dark"] :is(.text-gray-500, .text-slate-500) {
-  color: rgba(255, 243, 176, 0.65) !important;
+  color: #93c5fd !important;
 }
 
-html[data-theme="dark"] :is(.text-gray-400, .text-slate-400) {
-  color: #e09f3e !important;
+html[data-theme="dark"] :is(
+  .text-gray-400,
+  .text-slate-400,
+  aside [class~="text-[#3D0908]"],
+  [class~="hover:text-[#3D0908]"]:hover
+) {
+  color: #facc15 !important;
 }
 
 html[data-theme="dark"] :is(.text-gray-300, .text-slate-300) {
-  color: rgba(255, 243, 176, 0.45) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
 }
 
-/* Legacy Maroon Text Mapped to Warm Cream & Gold Highlights */
-html[data-theme="dark"] [class~="text-[#3D0908]"],
-html[data-theme="dark"] [class~="text-[#3D0908]/70"] {
-  color: #fff3b0 !important;
-}
-
-html[data-theme="dark"] aside [class~="text-[#3D0908]"] {
-  color: #ffd60a !important;
-}
-
-/* Refined Subtle Gold-Tinted Borders & Dividers */
+/* Yellow-Tinted Borders & Dividers in Dark Mode */
 html[data-theme="dark"] :is(
   .border-gray-100,
   .border-gray-200,
@@ -179,34 +291,48 @@ html[data-theme="dark"] :is(
   .divide-gray-100,
   .divide-gray-200,
   .divide-slate-100,
-  .divide-slate-200
+  .divide-slate-200,
+  [class~="border-[#3D0908]"],
+  [class~="border-[#3D0908]/15"],
+  [class~="border-[#3D0908]/20"],
+  [class~="border-[#3D0908]/30"]
 ) {
   border-color: var(--border) !important;
 }
 
-/* Interactive Hover States */
+/* Interactive Hover States in Dark Mode */
 html[data-theme="dark"] :is(.hover\:bg-gray-50:hover, .hover\:bg-slate-50:hover) {
-  background-color: #003566 !important;
+  background-color: var(--surface-muted) !important;
 }
 
 html[data-theme="dark"] :is(.hover\:bg-gray-100:hover, .hover\:bg-gray-200:hover) {
-  background-color: #335c67 !important;
+  background-color: var(--surface-subtle) !important;
 }
 
-/* High-Contrast Form Controls in Dark Mode */
+/* SVG Charts in Dark Mode */
+html[data-theme="dark"] svg [stroke="#3D0908"] {
+  stroke: #facc15 !important;
+}
+
+html[data-theme="dark"] svg [fill="#3D0908"] {
+  fill: #facc15 !important;
+}
+
+/* Navy Form Controls with White Text & Yellow Focus */
 html[data-theme="dark"] :is(input, select, textarea) {
   color-scheme: dark;
-  background-color: #003566 !important;
-  color: #fff3b0 !important;
-  border-color: rgba(255, 195, 0, 0.35) !important;
+  background-color: #162952 !important;
+  color: #ffffff !important;
+  border-color: rgba(250, 204, 21, 0.35) !important;
 }
 
 html[data-theme="dark"] :is(input, textarea)::placeholder {
-  color: rgba(255, 243, 176, 0.55) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
   opacity: 1;
 }
 
-html[data-theme="dark"] :is(input, select, textarea):focus {
-  border-color: #ffd60a !important;
-  outline-color: #ffd60a !important;
+html[data-theme="dark"] :is(input, select, textarea):focus,
+html[data-theme="dark"] [class~="focus:border-[#3D0908]"]:focus {
+  border-color: #facc15 !important;
+  outline-color: #facc15 !important;
 }
