@@ -179,13 +179,13 @@ export default function LoginPage({ authError }: LoginPageProps) {
             </div>
 
             <div className="mt-12 max-w-md sm:mt-16 lg:mt-20">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-rfp-gold">Faith · Family · Purpose</p>
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-rfp-gold">Spirit. Soul. Body.</p>
               <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl">
-                RFP IS
-                <span className="block text-rfp-gold">HOME</span>
+                RFP MZUZU BRANCH
+                <span className="block text-rfp-gold">MEMBER MANAGEMENT PORTAL</span>
               </h1>
               <p className="mt-5 max-w-sm text-sm leading-7 text-white/80 sm:text-base">
-                A place to grow in faith, find your people, and serve with purpose. Here, every story matters and every heart has a place. Welcome home to a family united in Christ.
+                Welcome to the Raised For A Purpose Ministries Mzuzu Branch Member Management Portal.
               </p>
             </div>
           </div>
@@ -193,9 +193,9 @@ export default function LoginPage({ authError }: LoginPageProps) {
           <blockquote className="relative mt-10 max-w-md border-l-2 border-rfp-gold pl-4 sm:mt-14">
             <Home aria-hidden="true" className="mb-3 h-4 w-4 text-rfp-gold" />
             <p className="text-sm leading-6 text-white/90">
-              “So we, being many, are one body in Christ, and every one members one of another.”
+              “Ministering and Transforming Man in his totality; spirit, soul and body”
             </p>
-            <cite className="mt-2 block text-[10px] font-bold not-italic uppercase tracking-[0.15em] text-rfp-gold">Romans 12:5 · KJV</cite>
+            <cite className="mt-2 block text-[10px] font-bold not-italic uppercase tracking-[0.15em] text-rfp-gold">RFP; A Home For You And Me.</cite>
           </blockquote>
         </section>
 
