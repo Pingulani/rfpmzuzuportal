@@ -1,12 +1,12 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Outfit:wght@500..800&display=swap");
 @import "tailwindcss";
 
 :root {
   color-scheme: light;
 
   /* Modern UI Typography Hierarchy */
-  --font-main: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
-  --font-secondary: "Inter", system-ui, -apple-system, sans-serif;
+  --font-main: "Outfit", "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-secondary: "DM Sans", system-ui, -apple-system, sans-serif;
 
   /* Light Mode: Royal Blue + Gold/Yellow Accents */
   --background: #f4f7fc;
@@ -53,7 +53,7 @@ html[data-theme="dark"] {
   --color-rfp-gold: var(--rfp-gold);
   --color-rfp-gold-ink: var(--rfp-gold-ink);
 
-  --font-sans: var(--font-main);
+  --font-sans: var(--font-secondary);
   --font-secondary: var(--font-secondary);
   --font-mono: var(--font-secondary);
 }
@@ -61,36 +61,105 @@ html[data-theme="dark"] {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-main);
+  font-family: var(--font-secondary);
+  font-weight: 400;
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Main Font: Plus Jakarta Sans */
+/* =========================================================
+   TYPOGRAPHY ROLES & WEIGHT BALANCING
+   ========================================================= */
+
+/* Base UI, Menus, Buttons & Tables -> DM Sans */
+.font-sans,
+.font-secondary,
+.font-mono,
+aside,
+nav,
+button,
+select,
+input,
+textarea,
+table,
+th,
+td {
+  font-family: var(--font-secondary) !important;
+}
+
+table,
+th,
+td,
+input,
+select,
+textarea {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Headings & Display Titles -> Outfit */
 h1,
 h2,
 h3,
 h4,
 h5,
 h6,
-.font-sans,
-.font-main {
+.font-main,
+.font-display {
   font-family: var(--font-main) !important;
 }
 
-/* Secondary Font: Inter (Crisp Tables, Forms & Aligned Matrix Numbers) */
-table,
-th,
-td,
-input,
-select,
-textarea,
-.font-secondary,
-.font-mono {
-  font-family: var(--font-secondary) !important;
-  font-variant-numeric: tabular-nums;
+h1,
+h2 {
+  font-weight: 700 !important;
+  letter-spacing: -0.015em;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+
+/* Soften hardcoded heavy weights so UI controls & menus look clean */
+.font-black {
+  font-weight: 700 !important;
+}
+
+.font-bold {
+  font-weight: 600 !important;
+}
+
+.font-semibold {
+  font-weight: 500 !important;
+}
+
+/* Clean, airy Sidebar & Menu Links */
+aside :is(a, button) {
+  font-weight: 500 !important;
+  letter-spacing: 0.01em;
+}
+
+aside :is(a, button)[class*="bg-"],
+aside :is(a, button)[aria-current="page"] {
+  font-weight: 600 !important;
+}
+
+/* Crisp Table Headers vs Lighter Table Body Rows */
+thead th {
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+}
+
+tbody td {
+  font-weight: 400 !important;
+}
+
+tbody td:first-child {
+  font-weight: 500 !important;
 }
 
 /* =========================================================
