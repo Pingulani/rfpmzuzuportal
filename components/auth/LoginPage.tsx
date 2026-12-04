@@ -150,7 +150,7 @@ export default function LoginPage({ authError }: LoginPageProps) {
         <section
           className="relative flex flex-col justify-between overflow-hidden bg-[#3D0908] bg-cover bg-center px-7 py-8 text-white sm:px-10 sm:py-10 lg:px-12 lg:py-12"
           style={{
-            backgroundImage: 'linear-gradient(rgba(61, 9, 8, 0.62), rgba(23, 7, 7, 0.78)), url("/login-background.webp")',
+            backgroundImage: 'linear-gradient(rgba(11, 27, 165, 0.68), rgba(0, 15, 63, 0.78)), url("/login-background.webp")',
           }}
         >
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -182,7 +182,7 @@ export default function LoginPage({ authError }: LoginPageProps) {
               <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-rfp-gold">Spirit. Soul. Body.</p>
               <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl">
                 RFP MZUZU BRANCH
-                <span className="block text-rfp-gold">MEMBER MANAGEMENT PORTAL</span>
+                <span className="block text-rfp-gold">Member Management Portal</span>
               </h1>
               <p className="mt-5 max-w-sm text-sm leading-7 text-white/80 sm:text-base">
                 Welcome to the Raised For A Purpose Ministries Mzuzu Branch Member Management Portal.
