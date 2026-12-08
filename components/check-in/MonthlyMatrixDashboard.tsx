@@ -4,7 +4,7 @@ import { useState, useEffect, Fragment } from 'react';
 import { supabase } from '../../utils/supabase';
 import { getValidServiceDates } from '../../utils/serviceDates';
 import { getMonthlyZoneReport } from '../../services/monthlyReportService';
-import { Calendar, CalendarPlus, Users, Download, AlertCircle } from 'lucide-react';
+import { Calendar, CalendarPlus, Users, Download, AlertCircle, X } from 'lucide-react';
 import html2canvas from 'html2canvas-pro';
 
 const MONTHS = [
@@ -16,6 +16,31 @@ const YEARS = Array.from(
   { length: Math.max(1, new Date().getFullYear() + 4 - FIRST_REPORT_YEAR + 1) },
   (_, index) => FIRST_REPORT_YEAR + index
 );
+
+interface ZoneService {
+  id: string;
+  week_number: number | string | null;
+  service_date: string;
+  manual_headcount: number | null;
+  souls_won: number | null;
+}
+
+interface ZoneAttendanceMember {
+  first_name: string | null;
+  last_name: string | null;
+  raw_category: string | null;
+}
+
+interface ZoneAttendanceRecord {
+  service_id: string;
+  member_id: string;
+  members: ZoneAttendanceMember | ZoneAttendanceMember[] | null;
+}
+
+interface ZoneReport {
+  services: ZoneService[];
+  attendanceRecords: ZoneAttendanceRecord[];
+}
 
 function getErrorMessage(error: unknown) {
   if (error instanceof Error) return error.message;
@@ -57,13 +82,14 @@ export default function ZonesMatrixDashboard() {
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   
-  const [reportData, setReportData] = useState<any>(null);
+  const [reportData, setReportData] = useState<ZoneReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [visionTarget, setVisionTarget] = useState<number>(350);
   const [savingServiceId, setSavingServiceId] = useState<string | null>(null);
   const [schedulingServices, setSchedulingServices] = useState(false);
   const [scheduleMessage, setScheduleMessage] = useState<string | null>(null);
+  const [selectedZoneAttendance, setSelectedZoneAttendance] = useState<{ zone: string; week: number } | null>(null);
 
   const theme = activeServiceType === 'Sunday Service' 
     ? {
@@ -238,13 +264,18 @@ export default function ZonesMatrixDashboard() {
     );
   }
 
-  const { services = [], attendanceRecords = [] } = reportData || {};
+  const services = reportData?.services || [];
+  const attendanceRecords = reportData?.attendanceRecords || [];
 
-  const getMemberCategory = (member: any) => {
+  const getMemberCategory = (member: ZoneAttendanceMember | undefined | null) => {
     return (member?.raw_category || '').trim();
   };
 
-  const isItemMatch = (member: any, targetItem: string) => {
+  const getAttendanceMember = (record: ZoneAttendanceRecord) => (
+    Array.isArray(record.members) ? record.members[0] : record.members
+  );
+
+  const isItemMatch = (member: ZoneAttendanceMember | undefined | null, targetItem: string) => {
     const val = getMemberCategory(member).toLowerCase();
     const target = targetItem.toLowerCase();
     
@@ -294,7 +325,7 @@ export default function ZonesMatrixDashboard() {
       weekNum: wkNum,
       serviceIds,
       firstServiceId,
-      dateStr: hasService ? primaryService.service_date : 'No Service Scheduled',
+      dateStr: primaryService?.service_date || 'No Service Scheduled',
       headcount,
       registered: registeredCount,
       soulsWon,
@@ -306,6 +337,23 @@ export default function ZonesMatrixDashboard() {
   const activeWeeksCount = services.length > 0 ? new Set(services.map((s: any) => s.week_number)).size : 1;
   const averageAttendance = Math.round(totalMonthlyHeadcount / (activeWeeksCount || 1));
   const milestonePercentage = visionTarget > 0 ? ((averageAttendance / visionTarget) * 100).toFixed(1) : '0.0';
+  const selectedZoneServices = selectedZoneAttendance
+    ? services
+      .filter((service: ZoneService) => Number(service.week_number) === selectedZoneAttendance.week)
+      .map((service: ZoneService) => ({
+        ...service,
+        members: attendanceRecords
+          .filter((record: ZoneAttendanceRecord) => (
+            record.service_id === service.id
+            && isItemMatch(getAttendanceMember(record), selectedZoneAttendance.zone)
+          ))
+          .map((record: ZoneAttendanceRecord) => ({
+            id: record.member_id,
+            name: `${getAttendanceMember(record)?.first_name || ''} ${getAttendanceMember(record)?.last_name || ''}`.trim() || 'Unnamed Member',
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      }))
+    : [];
 
   return (
     <div className="w-full max-w-[1500px] flex flex-col gap-4 mx-auto text-gray-900 p-2 md:p-4">
@@ -464,8 +512,7 @@ export default function ZonesMatrixDashboard() {
                           const serviceIds = matchedServices.map((s: any) => s.id);
                           return attendanceRecords.filter((r: any) => {
                             if (!serviceIds.includes(r.service_id)) return false;
-                            const memberObj = r.members;
-                            return memberObj && isItemMatch(memberObj, itemName);
+                            return isItemMatch(getAttendanceMember(r), itemName);
                           }).length;
                         });
 
@@ -475,11 +522,24 @@ export default function ZonesMatrixDashboard() {
                         return (
                           <tr key={iIdx} className="hover:bg-gray-50 transition-colors border-b border-gray-100">
                             <td className="py-2 px-4 font-bold text-gray-900">{itemName}</td>
-                            {weeklyCounts.map((count, wIdx) => (
+                            {weeklyCounts.map((count, wIdx) => {
+                              const weekNum = displayWeeks[wIdx];
+                              const hasService = services.some((service: any) => Number(service.week_number) === weekNum);
+                              return (
                               <td key={wIdx} className="py-2 px-2 text-center font-mono font-black text-base">
-                                {count > 0 ? <span className="text-gray-900">{count}</span> : <span className="text-gray-300">0</span>}
+                                <button
+                                  type="button"
+                                  disabled={!hasService}
+                                  onClick={() => setSelectedZoneAttendance({ zone: itemName, week: weekNum })}
+                                  aria-label={`View ${count} ${itemName} attendees for week ${weekNum}`}
+                                  title={hasService ? 'View attendees for this service' : 'No service scheduled'}
+                                  className="min-w-8 rounded px-2 py-1 enabled:hover:bg-[#3D0908]/10 enabled:focus-visible:outline enabled:focus-visible:outline-2 enabled:focus-visible:outline-[#3D0908] disabled:cursor-default"
+                                >
+                                  <span className={count > 0 ? 'text-gray-900' : 'text-gray-300'}>{count}</span>
+                                </button>
                               </td>
-                            ))}
+                              );
+                            })}
                             <td className="py-2 px-3 text-center font-black bg-gray-50 text-[#3D0908] text-base">{avg}</td>
                           </tr>
                         );
@@ -515,6 +575,70 @@ export default function ZonesMatrixDashboard() {
           </div>
         </div>
       </div>
+
+      {selectedZoneAttendance && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+          onMouseDown={event => {
+            if (event.target === event.currentTarget) setSelectedZoneAttendance(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="zone-attendance-title"
+            className="max-h-[85vh] w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            <header className="flex items-start justify-between gap-4 bg-[#3D0908] px-5 py-4 text-white">
+              <div>
+                <h2 id="zone-attendance-title" className="text-lg font-black uppercase">
+                  {selectedZoneAttendance.zone} Attendance
+                </h2>
+                <p className="mt-1 text-sm font-semibold text-white/75">
+                  {MONTHS[selectedMonth - 1]} {selectedYear} · Week {selectedZoneAttendance.week} · {activeServiceType}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedZoneAttendance(null)}
+                aria-label="Close attendance list"
+                className="rounded-lg p-2 text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </header>
+            <div className="max-h-[calc(85vh-88px)] space-y-4 overflow-y-auto p-5">
+              {selectedZoneServices.length === 0 ? (
+                <p className="rounded-lg bg-gray-50 p-4 text-sm font-semibold text-gray-500">
+                  No service was scheduled for this week.
+                </p>
+              ) : (
+                selectedZoneServices.map(service => (
+                  <section key={service.id} className="overflow-hidden rounded-xl border border-gray-200">
+                    <h3 className="flex items-center justify-between gap-3 bg-gray-50 px-4 py-3 text-sm font-black text-gray-800">
+                      <span>{new Date(`${service.service_date}T00:00:00`).toLocaleDateString('en-GB')}</span>
+                      <span className="rounded-full bg-[#3D0908]/10 px-2.5 py-1 text-xs text-[#3D0908]">
+                        {service.members.length} attended
+                      </span>
+                    </h3>
+                    {service.members.length ? (
+                      <ol className="divide-y divide-gray-100">
+                        {service.members.map((member: { id: string; name: string }, index: number) => (
+                          <li key={`${member.id}-${index}`} className="px-4 py-2.5 text-sm font-medium text-gray-700">
+                            {member.name}
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="px-4 py-3 text-sm text-gray-500">No attendees recorded for this zone.</p>
+                    )}
+                  </section>
+                ))
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
