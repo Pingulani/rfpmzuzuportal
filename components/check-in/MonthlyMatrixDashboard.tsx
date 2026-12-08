@@ -4,7 +4,7 @@ import { useState, useEffect, Fragment } from 'react';
 import { supabase } from '../../utils/supabase';
 import { getValidServiceDates } from '../../utils/serviceDates';
 import { getMonthlyZoneReport } from '../../services/monthlyReportService';
-import { Calendar, CalendarPlus, Users, Download, AlertCircle, X } from 'lucide-react';
+import { Calendar, CalendarPlus, Users, Download, AlertCircle, Eye, X } from 'lucide-react';
 import html2canvas from 'html2canvas-pro';
 
 const MONTHS = [
@@ -486,8 +486,11 @@ export default function ZonesMatrixDashboard() {
           </div>
 
           <div className="lg:col-span-8 flex flex-col gap-4">
+            <p className="rounded-lg border border-[#3D0908]/15 bg-[#3D0908]/5 px-4 py-3 text-sm font-semibold text-[#3D0908]">
+              To see who attended, select <span className="font-black">VIEW NAMES</span> under a weekly count.
+            </p>
             <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-md">
-              <table className="w-full min-w-[700px] text-left border-collapse">
+              <table className="w-full min-w-[900px] text-left border-collapse">
                 <thead>
                   <tr className={`${theme.bgPrimary} text-white text-sm transition-colors`}>
                     <th className="py-2.5 px-4 font-black tracking-wider uppercase">ZONES / CATEGORY</th>
@@ -526,16 +529,19 @@ export default function ZonesMatrixDashboard() {
                               const weekNum = displayWeeks[wIdx];
                               const hasService = services.some((service: any) => Number(service.week_number) === weekNum);
                               return (
-                              <td key={wIdx} className="py-2 px-2 text-center font-mono font-black text-base">
+                              <td key={wIdx} className="py-2 px-1 text-center font-mono font-black text-base">
                                 <button
                                   type="button"
                                   disabled={!hasService}
                                   onClick={() => setSelectedZoneAttendance({ zone: itemName, week: weekNum })}
-                                  aria-label={`View ${count} ${itemName} attendees for week ${weekNum}`}
-                                  title={hasService ? 'View attendees for this service' : 'No service scheduled'}
-                                  className="min-w-8 rounded px-2 py-1 enabled:hover:bg-[#3D0908]/10 enabled:focus-visible:outline enabled:focus-visible:outline-2 enabled:focus-visible:outline-[#3D0908] disabled:cursor-default"
+                                  aria-label={`View names for ${count} ${itemName} attendees in week ${weekNum}`}
+                                  title={hasService ? 'View attendee names for this week' : 'No service scheduled'}
+                                  className="inline-flex min-w-[68px] flex-col items-center gap-0.5 rounded-lg px-2 py-1 enabled:text-[#3D0908] enabled:hover:bg-[#3D0908]/10 enabled:focus-visible:outline enabled:focus-visible:outline-2 enabled:focus-visible:outline-[#3D0908] disabled:cursor-default disabled:text-gray-300"
                                 >
-                                  <span className={count > 0 ? 'text-gray-900' : 'text-gray-300'}>{count}</span>
+                                  <span className="text-base leading-5 text-gray-900">{count}</span>
+                                  <span className="inline-flex items-center gap-1 font-sans text-[10px] font-black uppercase leading-4">
+                                    <Eye className="h-3 w-3" /> View names
+                                  </span>
                                 </button>
                               </td>
                               );
