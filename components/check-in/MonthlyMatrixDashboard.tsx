@@ -314,7 +314,9 @@ export default function ZonesMatrixDashboard() {
     return val === target;
   };
 
-  const displayWeeks = [1, 2, 3, 4, 5];
+  const serviceDayOfWeek = activeServiceType === 'Sunday Service' ? 0 : 3;
+  const serviceWeeksCount = getValidServiceDates(selectedYear, selectedMonth, serviceDayOfWeek).length;
+  const displayWeeks = Array.from({ length: serviceWeeksCount }, (_, index) => index + 1);
 
   const weeklyCardStats = displayWeeks.map(wkNum => {
     const matchedServices = services.filter((s: any) => Number(s.week_number) === wkNum);
@@ -345,7 +347,7 @@ export default function ZonesMatrixDashboard() {
   });
 
   const totalMonthlyHeadcount = weeklyCardStats.reduce((acc, curr) => acc + curr.headcount, 0);
-  const activeWeeksCount = services.length > 0 ? new Set(services.map((s: any) => s.week_number)).size : 1;
+  const activeWeeksCount = displayWeeks.length || 1;
   const averageAttendance = Math.round(totalMonthlyHeadcount / (activeWeeksCount || 1));
   const milestonePercentage = visionTarget > 0 ? ((averageAttendance / visionTarget) * 100).toFixed(1) : '0.0';
   const selectedZoneServices = selectedZoneAttendance
@@ -576,7 +578,7 @@ export default function ZonesMatrixDashboard() {
                   {ZONE_GROUPS.map((group, gIdx) => (
                     <Fragment key={gIdx}>
                       <tr className="bg-[#3D0908] border-y border-[#3D0908] text-white font-black uppercase tracking-wider text-xs">
-                        <td colSpan={7} className="py-2 px-4">∇ {group.groupName}</td>
+                        <td colSpan={displayWeeks.length + 2} className="py-2 px-4">∇ {group.groupName}</td>
                       </tr>
                       {group.items.map((itemName, iIdx) => {
                         
