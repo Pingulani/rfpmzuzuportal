@@ -30,7 +30,6 @@ interface ZoneAttendanceMember {
   last_name: string | null;
   raw_category: string | null;
   phone_number: string | null;
-  email: string | null;
 }
 
 interface ZoneAttendanceRecord {
@@ -353,7 +352,6 @@ export default function ZonesMatrixDashboard() {
             id: record.member_id,
             name: `${getAttendanceMember(record)?.first_name || ''} ${getAttendanceMember(record)?.last_name || ''}`.trim() || 'Unnamed Member',
             phone_number: getAttendanceMember(record)?.phone_number || null,
-            email: getAttendanceMember(record)?.email || null,
           }))
           .sort((a, b) => a.name.localeCompare(b.name)),
       }))
@@ -491,7 +489,7 @@ export default function ZonesMatrixDashboard() {
 
           <div className="lg:col-span-8 flex flex-col gap-4">
             <p className="rounded-lg border border-[#3D0908]/15 bg-[#3D0908]/5 px-4 py-3 text-sm font-semibold text-[#3D0908]">
-              To see who attended, select <span className="font-black">VIEW NAMES</span> under a weekly count.
+              Select a weekly count to see who attended.
             </p>
             <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-md">
               <table className="w-full min-w-[900px] text-left border-collapse">
@@ -543,9 +541,7 @@ export default function ZonesMatrixDashboard() {
                                   className="inline-flex min-w-[68px] flex-col items-center gap-0.5 rounded-lg px-2 py-1 enabled:text-[#3D0908] enabled:hover:bg-[#3D0908]/10 enabled:focus-visible:outline enabled:focus-visible:outline-2 enabled:focus-visible:outline-[#3D0908] disabled:cursor-default disabled:text-gray-300"
                                 >
                                   <span className="text-base leading-5 text-gray-900">{count}</span>
-                                  <span className="inline-flex items-center gap-1 font-sans text-[10px] font-black uppercase leading-4">
-                                    <Eye className="h-3 w-3" /> View names
-                                  </span>
+                                  <Eye className="h-3 w-3" aria-hidden="true" />
                                 </button>
                               </td>
                               );
@@ -643,7 +639,7 @@ export default function ZonesMatrixDashboard() {
                     </h3>
                     {service.members.length ? (
                       <ol className="divide-y divide-gray-100">
-                        {service.members.map((member: { id: string; name: string; phone_number: string | null; email: string | null }, index: number) => (
+                        {service.members.map((member: { id: string; name: string; phone_number: string | null }, index: number) => (
                           <li key={`${member.id}-${index}`} className="border-b border-gray-100 px-4 py-3 last:border-b-0">
                             <p className="text-sm font-bold text-gray-800">{member.name}</p>
                             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
@@ -653,13 +649,6 @@ export default function ZonesMatrixDashboard() {
                                 </a>
                               ) : (
                                 <span>Phone not provided</span>
-                              )}
-                              {member.email ? (
-                                <a href={`mailto:${member.email}`} className="break-all hover:underline">
-                                  Email: {member.email}
-                                </a>
-                              ) : (
-                                <span>Email not provided</span>
                               )}
                             </div>
                           </li>
