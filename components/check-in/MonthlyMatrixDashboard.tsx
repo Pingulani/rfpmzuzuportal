@@ -29,6 +29,8 @@ interface ZoneAttendanceMember {
   first_name: string | null;
   last_name: string | null;
   raw_category: string | null;
+  phone_number: string | null;
+  email: string | null;
 }
 
 interface ZoneAttendanceRecord {
@@ -350,6 +352,8 @@ export default function ZonesMatrixDashboard() {
           .map((record: ZoneAttendanceRecord) => ({
             id: record.member_id,
             name: `${getAttendanceMember(record)?.first_name || ''} ${getAttendanceMember(record)?.last_name || ''}`.trim() || 'Unnamed Member',
+            phone_number: getAttendanceMember(record)?.phone_number || null,
+            email: getAttendanceMember(record)?.email || null,
           }))
           .sort((a, b) => a.name.localeCompare(b.name)),
       }))
@@ -584,7 +588,7 @@ export default function ZonesMatrixDashboard() {
 
       {selectedZoneAttendance && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+          className="zone-attendance-print-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
           onMouseDown={event => {
             if (event.target === event.currentTarget) setSelectedZoneAttendance(null);
           }}
@@ -593,7 +597,7 @@ export default function ZonesMatrixDashboard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="zone-attendance-title"
-            className="max-h-[85vh] w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="zone-attendance-print-dialog max-h-[85vh] w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl"
           >
             <header className="flex items-start justify-between gap-4 bg-[#3D0908] px-5 py-4 text-white">
               <div>
@@ -604,16 +608,26 @@ export default function ZonesMatrixDashboard() {
                   {MONTHS[selectedMonth - 1]} {selectedYear} · Week {selectedZoneAttendance.week} · {activeServiceType}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedZoneAttendance(null)}
-                aria-label="Close attendance list"
-                className="rounded-lg p-2 text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="zone-attendance-print-hide flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <Download className="h-4 w-4" />
+                  Export PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedZoneAttendance(null)}
+                  aria-label="Close attendance list"
+                  className="rounded-lg p-2 text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </header>
-            <div className="max-h-[calc(85vh-88px)] space-y-4 overflow-y-auto p-5">
+            <div className="zone-attendance-print-scroll max-h-[calc(85vh-88px)] space-y-4 overflow-y-auto p-5">
               {selectedZoneServices.length === 0 ? (
                 <p className="rounded-lg bg-gray-50 p-4 text-sm font-semibold text-gray-500">
                   No service was scheduled for this week.
@@ -629,9 +643,25 @@ export default function ZonesMatrixDashboard() {
                     </h3>
                     {service.members.length ? (
                       <ol className="divide-y divide-gray-100">
-                        {service.members.map((member: { id: string; name: string }, index: number) => (
-                          <li key={`${member.id}-${index}`} className="px-4 py-2.5 text-sm font-medium text-gray-700">
-                            {member.name}
+                        {service.members.map((member: { id: string; name: string; phone_number: string | null; email: string | null }, index: number) => (
+                          <li key={`${member.id}-${index}`} className="border-b border-gray-100 px-4 py-3 last:border-b-0">
+                            <p className="text-sm font-bold text-gray-800">{member.name}</p>
+                            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
+                              {member.phone_number ? (
+                                <a href={`tel:${member.phone_number}`} className="hover:underline">
+                                  Phone: {member.phone_number}
+                                </a>
+                              ) : (
+                                <span>Phone not provided</span>
+                              )}
+                              {member.email ? (
+                                <a href={`mailto:${member.email}`} className="break-all hover:underline">
+                                  Email: {member.email}
+                                </a>
+                              ) : (
+                                <span>Email not provided</span>
+                              )}
+                            </div>
                           </li>
                         ))}
                       </ol>

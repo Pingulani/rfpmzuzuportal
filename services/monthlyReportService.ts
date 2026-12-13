@@ -27,7 +27,9 @@ export async function getMonthlyZoneReport(year: number, month: number, serviceT
             first_name,
             last_name,
             raw_team,
-            raw_category
+            raw_category,
+            phone_number,
+            email
           )
         `)
         .in('service_id', serviceIds)
