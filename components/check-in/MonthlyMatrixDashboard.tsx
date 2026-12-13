@@ -487,7 +487,7 @@ export default function ZonesMatrixDashboard() {
 
           <div className="lg:col-span-8 flex flex-col gap-4">
             <p className="rounded-lg border border-[#3D0908]/15 bg-[#3D0908]/5 px-4 py-3 text-sm font-semibold text-[#3D0908]">
-              To see who attended, select <span className="font-black">VIEW NAMES</span> under a weekly count.
+              Select a weekly count to see who attended.
             </p>
             <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-md">
               <table className="w-full min-w-[900px] text-left border-collapse">
@@ -539,9 +539,7 @@ export default function ZonesMatrixDashboard() {
                                   className="inline-flex min-w-[68px] flex-col items-center gap-0.5 rounded-lg px-2 py-1 enabled:text-[#3D0908] enabled:hover:bg-[#3D0908]/10 enabled:focus-visible:outline enabled:focus-visible:outline-2 enabled:focus-visible:outline-[#3D0908] disabled:cursor-default disabled:text-gray-300"
                                 >
                                   <span className="text-base leading-5 text-gray-900">{count}</span>
-                                  <span className="inline-flex items-center gap-1 font-sans text-[10px] font-black uppercase leading-4">
-                                    <Eye className="h-3 w-3" /> View names
-                                  </span>
+                                  <Eye className="h-3 w-3" aria-hidden="true" />
                                 </button>
                               </td>
                               );
