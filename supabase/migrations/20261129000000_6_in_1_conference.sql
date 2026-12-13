@@ -12,8 +12,8 @@ create table public.conference_service_registrations (
   attendee_id uuid not null references public.conference_attendees(id) on delete cascade,
   service_key text not null check (service_key in (
     'ministers-conference',
-    'testimonies-birthing-service',
-    'glamorous-ladies-conference',
+    'testimonies-birthings-service',
+    'pretty-ladies-pray',
     'men-of-purpose-conference',
     'new-season-activation-service',
     'marriage-courtship-relationship-conference'

@@ -146,11 +146,11 @@ export default function LoginPage({ authError }: LoginPageProps) {
         <div className="absolute inset-0 bg-black/10" />
       </div>
 
-      <div className="relative grid w-full max-w-7xl overflow-hidden rounded-[1.75rem] border border-rfp-gold/25 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.5)] lg:min-h-[760px] lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="relative grid w-full max-w-7xl overflow-hidden rounded-[1.75rem] border border-rfp-gold/25 bg-white/75 shadow-[0_30px_100px_rgba(0,0,0,0.5)] backdrop-blur-md lg:min-h-[760px] lg:grid-cols-[1.05fr_0.95fr]">
         <section
           className="relative flex flex-col justify-between overflow-hidden bg-[#3D0908] bg-cover bg-center px-7 py-8 text-white sm:px-10 sm:py-10 lg:px-12 lg:py-12"
           style={{
-            backgroundImage: 'linear-gradient(rgba(11, 27, 165, 0.68), rgba(0, 15, 63, 0.78)), url("/login-background.webp")',
+            backgroundImage: 'linear-gradient(rgba(61, 9, 8, 0.62), rgba(23, 7, 7, 0.78)), url("/login-background.webp")',
           }}
         >
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -179,13 +179,13 @@ export default function LoginPage({ authError }: LoginPageProps) {
             </div>
 
             <div className="mt-12 max-w-md sm:mt-16 lg:mt-20">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-rfp-gold">Spirit. Soul. Body.</p>
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-rfp-gold">Faith · Family · Purpose</p>
               <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl">
-                RFP MZUZU BRANCH
-                <span className="block text-rfp-gold">Member Management Portal</span>
+                RFP IS
+                <span className="block text-rfp-gold">HOME</span>
               </h1>
               <p className="mt-5 max-w-sm text-sm leading-7 text-white/80 sm:text-base">
-                Welcome to the Raised For A Purpose Ministries Mzuzu Branch Member Management Portal.
+                A place to grow in faith, find your people, and serve with purpose. Here, every story matters and every heart has a place. Welcome home to a family united in Christ.
               </p>
             </div>
           </div>
@@ -193,13 +193,13 @@ export default function LoginPage({ authError }: LoginPageProps) {
           <blockquote className="relative mt-10 max-w-md border-l-2 border-rfp-gold pl-4 sm:mt-14">
             <Home aria-hidden="true" className="mb-3 h-4 w-4 text-rfp-gold" />
             <p className="text-sm leading-6 text-white/90">
-              “Ministering and Transforming Man in his totality; spirit, soul and body”
+              “So we, being many, are one body in Christ, and every one members one of another.”
             </p>
-            <cite className="mt-2 block text-[10px] font-bold not-italic uppercase tracking-[0.15em] text-rfp-gold">RFP; A Home For You And Me.</cite>
+            <cite className="mt-2 block text-[10px] font-bold not-italic uppercase tracking-[0.15em] text-rfp-gold">Romans 12:5 · KJV</cite>
           </blockquote>
         </section>
 
-        <section className="flex items-center justify-center bg-[#fffdfa] px-6 py-10 sm:px-10 lg:px-12">
+        <section className="flex items-center justify-center bg-[#fffdfa]/90 px-6 py-10 backdrop-blur-sm sm:px-10 lg:px-12">
           <div className="w-full max-w-sm">
             <div className="mb-8">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rfp-gold-ink">
