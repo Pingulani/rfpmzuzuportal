@@ -52,7 +52,7 @@ function getErrorMessage(error: unknown) {
 const ZONE_GROUPS = [
   { groupName: "ZONES", items: ["Zone 1", "Zone 2", "Zone 3", "Zone 4"] },
   { groupName: "CAMPUSES", items: ["MCA", "Mzuzu Technical", "MIT", "MZUNI", "UNILIA", "MIJ"] },
-  { groupName: "OTHER", items: ["Other Branches", "Special Services", "New Members", "Unknown Zone or Not in a Zone"] }
+  { groupName: "OTHER", items: ["Other Branches", "Special Services", "Unknown Zone or Not in a Zone"] }
 ];
 
 // Helper Component: Binds explicitly to 'value' so html2canvas successfully exports the typed numbers
