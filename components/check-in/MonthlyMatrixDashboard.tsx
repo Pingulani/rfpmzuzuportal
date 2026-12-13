@@ -49,6 +49,16 @@ function getErrorMessage(error: unknown) {
   return String(error);
 }
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character] || character);
+}
+
 const ZONE_GROUPS = [
   { groupName: "ZONES", items: ["Zone 1", "Zone 2", "Zone 3", "Zone 4"] },
   { groupName: "CAMPUSES", items: ["MCA", "Mzuzu Technical", "MIT", "MZUNI", "UNILIA", "MIJ"] },
@@ -357,6 +367,66 @@ export default function ZonesMatrixDashboard() {
       }))
     : [];
 
+  const handleExportAttendancePdf = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      window.alert('Allow pop-ups to export this attendance list as a PDF.');
+      return;
+    }
+
+    const heading = `${selectedZoneAttendance?.zone || 'Zone'} Attendance`;
+    const period = `${MONTHS[selectedMonth - 1]} ${selectedYear} · Week ${selectedZoneAttendance?.week || ''} · ${activeServiceType}`;
+    const serviceSections = selectedZoneServices.map(service => {
+      const members = service.members.map(member => `
+        <tr>
+          <td>${escapeHtml(member.name)}</td>
+          <td>${escapeHtml(member.phone_number || 'Phone not provided')}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <section>
+          <h2>${escapeHtml(new Date(`${service.service_date}T00:00:00`).toLocaleDateString('en-GB'))} — ${service.members.length} attended</h2>
+          ${members
+            ? `<table><thead><tr><th>Name</th><th>Phone</th></tr></thead><tbody>${members}</tbody></table>`
+            : '<p>No attendees recorded for this zone.</p>'}
+        </section>
+      `;
+    }).join('');
+
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>${escapeHtml(heading)}</title>
+          <style>
+            body { color: #172554; font: 14px Arial, sans-serif; margin: 32px; }
+            h1 { color: #1e3a8a; font-size: 24px; margin: 0 0 6px; }
+            .period { color: #475569; margin-bottom: 24px; }
+            section { margin: 0 0 22px; break-inside: avoid; }
+            h2 { background: #eff6ff; border-bottom: 2px solid #1e3a8a; font-size: 16px; padding: 10px; }
+            table { border-collapse: collapse; width: 100%; }
+            th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+            th { background: #f1f5f9; }
+            @media print { body { margin: 15mm; } }
+          </style>
+        </head>
+        <body>
+          <h1>${escapeHtml(heading)}</h1>
+          <p class="period">${escapeHtml(period)}</p>
+          ${serviceSections || '<p>No service was scheduled for this week.</p>'}
+        </body>
+      </html>`);
+    printWindow.document.close();
+    printWindow.focus();
+    window.setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+    }, 250);
+  };
+
   return (
     <div className="w-full max-w-[1500px] flex flex-col gap-4 mx-auto text-gray-900 p-2 md:p-4">
       <div className="flex flex-col md:flex-row gap-3 justify-between items-center bg-white p-3 rounded-xl shadow-sm border border-gray-200">
@@ -584,7 +654,7 @@ export default function ZonesMatrixDashboard() {
 
       {selectedZoneAttendance && (
         <div
-          className="zone-attendance-print-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
           onMouseDown={event => {
             if (event.target === event.currentTarget) setSelectedZoneAttendance(null);
           }}
@@ -593,7 +663,7 @@ export default function ZonesMatrixDashboard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="zone-attendance-title"
-            className="zone-attendance-print-dialog max-h-[85vh] w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="max-h-[85vh] w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl"
           >
             <header className="flex items-start justify-between gap-4 bg-[#3D0908] px-5 py-4 text-white">
               <div>
@@ -604,10 +674,10 @@ export default function ZonesMatrixDashboard() {
                   {MONTHS[selectedMonth - 1]} {selectedYear} · Week {selectedZoneAttendance.week} · {activeServiceType}
                 </p>
               </div>
-              <div className="zone-attendance-print-hide flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={handleExportAttendancePdf}
                   className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                 >
                   <Download className="h-4 w-4" />
@@ -623,7 +693,7 @@ export default function ZonesMatrixDashboard() {
                 </button>
               </div>
             </header>
-            <div className="zone-attendance-print-scroll max-h-[calc(85vh-88px)] space-y-4 overflow-y-auto p-5">
+            <div className="max-h-[calc(85vh-88px)] space-y-4 overflow-y-auto p-5">
               {selectedZoneServices.length === 0 ? (
                 <p className="rounded-lg bg-gray-50 p-4 text-sm font-semibold text-gray-500">
                   No service was scheduled for this week.
