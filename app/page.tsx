@@ -1,6 +1,7 @@
 'use client';
 
 import SoulsWonModal from '../components/check-in/SoulsWonModal';
+import SoulsWonDashboard from '../components/check-in/SoulsWonDashboard';
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { supabase } from '../utils/supabase';
@@ -89,7 +90,7 @@ function getLocalDateString(date: Date) {
 }
 
 export default function PortalDashboard() {
-  const [activeTab, setActiveTab] = useState<'zones' | 'teams' | 'teamDirectory' | 'checkin' | 'members' | 'conference' | 'graphs' | 'newcomers'>('checkin');
+  const [activeTab, setActiveTab] = useState<'zones' | 'teams' | 'teamDirectory' | 'checkin' | 'members' | 'conference' | 'graphs' | 'newcomers' | 'souls'>('checkin');
   const [members, setMembers] = useState<any[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDarkMode = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
@@ -113,6 +114,7 @@ export default function PortalDashboard() {
   const [actionLoading, setActionLoading] = useState(false);
   const [selectedRegisterMember, setSelectedRegisterMember] = useState<RegisterMember | null>(null);
   const [rankingRefreshKey, setRankingRefreshKey] = useState(0);
+  const [soulsRefreshKey, setSoulsRefreshKey] = useState(0);
   
   // Non-blocking toast state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -463,6 +465,7 @@ export default function PortalDashboard() {
               { id: 'graphs' as const, label: 'Graphs', icon: ChartNoAxesCombined },
               { id: 'conference' as const, label: '6 in 1 Conference', icon: CalendarDays },
               { id: 'newcomers' as const, label: 'Newcomers', icon: UserPlus },
+              { id: 'souls' as const, label: 'Soul Winning', icon: HeartHandshake },
               { id: 'members' as const, label: 'Member Management', icon: UsersRound },
               { id: 'teamDirectory' as const, label: 'Teams', icon: UsersRound },
               { id: 'zones' as const, label: 'Zones Matrix', icon: Network },
@@ -511,15 +514,17 @@ export default function PortalDashboard() {
               <UserPlus className="h-[17px] w-[17px]" />
               <span>Newcomer Check-in</span>
             </button>
-{/* Sidebar Quick Action Button */}
-<button
-  type="button"
-  onClick={() => setIsSoulsWonOpen(true)}
-  className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
->
-  <HeartHandshake className="h-4 w-4 text-rfp-gold shrink-0" />
-  <span>Soul Winning</span>
-</button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsSoulsWonOpen(true);
+                setMobileMenuOpen(false);
+              }}
+              className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <HeartHandshake className="h-4 w-4 text-rfp-gold shrink-0" />
+              <span>Soul Winning</span>
+            </button>
 
             <button
               type="button"
@@ -566,9 +571,11 @@ export default function PortalDashboard() {
                       ? 'Member Management'
                       : activeTab === 'newcomers'
                         ? 'Newcomers'
-                        : activeTab === 'teamDirectory'
-                          ? 'Teams'
-                          : `${activeTab === 'zones' ? 'Zones' : 'Teams'} Matrix`}
+                        : activeTab === 'souls'
+                          ? 'Soul Winning'
+                          : activeTab === 'teamDirectory'
+                            ? 'Teams'
+                            : `${activeTab === 'zones' ? 'Zones' : 'Teams'} Matrix`}
               </h1>
             </div>
           </div>
@@ -849,6 +856,13 @@ export default function PortalDashboard() {
 
       {activeTab === 'newcomers' && <NewcomersDashboard refreshKey={rankingRefreshKey} />}
 
+      {activeTab === 'souls' && (
+        <SoulsWonDashboard
+          onOpenAddModal={() => setIsSoulsWonOpen(true)}
+          refreshKey={soulsRefreshKey}
+        />
+      )}
+
       {/* 2. ZONES MATRIX TAB */}
       {activeTab === 'zones' && <MonthlyMatrixDashboard />}
 
@@ -980,14 +994,16 @@ export default function PortalDashboard() {
         }}
       />
 
-<SoulsWonModal
-  isOpen={isSoulsWonOpen}
-  onClose={() => setIsSoulsWonOpen(false)}
-  defaultServiceId={selectedServiceId}
-  onSuccess={(soulName, evangelistName) => {
-    showToast(`Soul "${soulName}" logged under ${evangelistName}!`);
-  }}
-/>
+      <SoulsWonModal
+        isOpen={isSoulsWonOpen}
+        onClose={() => setIsSoulsWonOpen(false)}
+        defaultServiceId={selectedServiceId}
+        onSuccess={(soulName, evangelistName) => {
+          setSoulsRefreshKey(key => key + 1);
+          showToast(`Soul "${soulName}" logged under ${evangelistName}!`);
+        }}
+      />
+
       <MemberAttendanceRegister
         member={selectedRegisterMember}
         onClose={() => setSelectedRegisterMember(null)}
