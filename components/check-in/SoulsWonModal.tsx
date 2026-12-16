@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../../utils/supabase';
 import {
   X,
@@ -132,6 +133,11 @@ export default function SoulsWonModal({
   const [saving, setSaving] = useState(false);
   const [batchCount, setBatchCount] = useState(0);
   const [lastSavedBanner, setLastSavedBanner] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -278,10 +284,10 @@ export default function SoulsWonModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-4 overflow-y-auto">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-4 overflow-y-auto">
       <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 overflow-hidden my-auto flex flex-col max-h-[94vh]">
         {/* Header */}
         <div className="bg-[#3D0908] text-white px-6 py-4 flex justify-between items-center border-b-2 border-rfp-gold shrink-0">
@@ -653,6 +659,7 @@ export default function SoulsWonModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

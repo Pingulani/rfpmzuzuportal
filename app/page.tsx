@@ -520,14 +520,6 @@ export default function PortalDashboard() {
   <HeartHandshake className="h-4 w-4 text-rfp-gold shrink-0" />
   <span>Soul Winning</span>
 </button>
-<SoulsWonModal
-  isOpen={isSoulsWonOpen}
-  onClose={() => setIsSoulsWonOpen(false)}
-  defaultServiceId={selectedServiceId}
-  onSuccess={(soulName, evangelistName) => {
-    showToast(`Soul "${soulName}" logged under ${evangelistName}!`);
-  }}
-/>
 
             <button
               type="button"
@@ -987,6 +979,15 @@ export default function PortalDashboard() {
           showToast(`Member "${name}" added successfully!`);
         }}
       />
+
+<SoulsWonModal
+  isOpen={isSoulsWonOpen}
+  onClose={() => setIsSoulsWonOpen(false)}
+  defaultServiceId={selectedServiceId}
+  onSuccess={(soulName, evangelistName) => {
+    showToast(`Soul "${soulName}" logged under ${evangelistName}!`);
+  }}
+/>
       <MemberAttendanceRegister
         member={selectedRegisterMember}
         onClose={() => setSelectedRegisterMember(null)}
