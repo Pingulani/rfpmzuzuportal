@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../../utils/supabase';
 import {
@@ -54,7 +54,7 @@ const ZONE_OPTIONS = [
   },
   {
     label: 'CAMPUSES',
-    options: ['MCA', 'Mzuzu Technical', 'MIT', 'MZUNI', 'UNILIA', 'MIJ', 'Exploits'],
+    options: ['MCA', 'Mzuzu Technical', 'MIT', 'MZUNI', 'UNILIA', 'MIJ', 'Wukani', 'Exploits'],
   },
   {
     label: 'OTHER',
@@ -83,6 +83,17 @@ const EVENT_PRESETS = [
   'One-on-One Evangelism',
 ];
 
+const QUICK_LOCATIONS = [
+  'Church Auditorium',
+  'Chimaliro',
+  'Luwinga',
+  'Katoto',
+  'Area 1B',
+  'MZUNI',
+  'UNILIA',
+  'Mchengautuwa',
+];
+
 const STATUS_OPTIONS = ['New Convert', 'Encouraged'] as const;
 
 const FOLLOWUP_OPTIONS = [
@@ -99,6 +110,8 @@ const AGE_GROUP_OPTIONS = [
   '60+ (Senior)',
 ];
 
+const cleanSpaces = (str: string) => str.replace(/\s+/g, ' ').trim();
+
 export default function SoulsWonModal({
   isOpen,
   onClose,
@@ -107,6 +120,7 @@ export default function SoulsWonModal({
   defaultServiceId,
 }: SoulsWonModalProps) {
   const todayStr = new Date().toISOString().split('T')[0];
+  const soulInputRef = useRef<HTMLInputElement | null>(null);
 
   // Section 1: Soul Details
   const [soulName, setSoulName] = useState('');
@@ -139,12 +153,28 @@ export default function SoulsWonModal({
     setMounted(true);
   }, []);
 
+  // Close on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, saving, onClose]);
+
   useEffect(() => {
     if (!isOpen) return;
     setBatchCount(0);
     setLastSavedBanner(null);
     if (defaultDate) setDateWon(defaultDate);
     if (defaultServiceId !== undefined) setSelectedServiceId(defaultServiceId);
+
+    setTimeout(() => {
+      soulInputRef.current?.focus();
+    }, 60);
 
     const fetchLookups = async () => {
       const [membersRes, servicesRes] = await Promise.all([
@@ -163,15 +193,26 @@ export default function SoulsWonModal({
         const formatted: MemberOption[] = (membersRes.data as MemberRow[])
           .map((m) => ({
             id: m.id,
-            full_name: `${m.first_name || ''} ${m.last_name || ''}`.trim(),
-            raw_category: m.raw_category || '',
+            full_name: cleanSpaces(`${m.first_name || ''} ${m.last_name || ''}`),
+            raw_category: m.raw_category ? cleanSpaces(m.raw_category) : '',
           }))
           .filter((m) => m.full_name.length > 0);
         setMembers(formatted);
       }
 
       if (!servicesRes.error && servicesRes.data) {
-        setAvailableServices(servicesRes.data as ServiceOption[]);
+        const svcs = servicesRes.data as ServiceOption[];
+        setAvailableServices(svcs);
+
+        // Sync Date Won & Service/Event on initial open if defaultServiceId is active
+        if (defaultServiceId) {
+          const initialSvc = svcs.find((s) => s.id === defaultServiceId);
+          if (initialSvc) {
+            setDateWon(initialSvc.service_date.split('T')[0]);
+            setServiceEvent(initialSvc.service_type);
+            setEventName(initialSvc.service_type);
+          }
+        }
       }
     };
 
@@ -180,11 +221,12 @@ export default function SoulsWonModal({
 
   const handleEvangelistChange = (val: string) => {
     setEvangelistName(val);
+    const normalizedInput = cleanSpaces(val).toLowerCase();
     const matched = members.find(
-      (m) => m.full_name.trim().toLowerCase() === val.trim().toLowerCase()
+      (m) => m.full_name.toLowerCase() === normalizedInput
     );
     if (matched?.raw_category) {
-      const cat = matched.raw_category.trim();
+      const cat = matched.raw_category;
       const matchedZone = ZONE_OPTIONS.flatMap((g) => g.options).find(
         (opt) => opt.toLowerCase() === cat.toLowerCase()
       );
@@ -215,11 +257,14 @@ export default function SoulsWonModal({
   };
 
   const saveRecord = async (keepContextForNext: boolean) => {
-    if (!soulName.trim()) {
+    const cleanedSoulName = cleanSpaces(soulName);
+    const cleanedEvangelist = cleanSpaces(evangelistName);
+
+    if (!cleanedSoulName) {
       alert('Please enter the Name of the Soul.');
       return;
     }
-    if (!evangelistName.trim()) {
+    if (!cleanedEvangelist) {
       alert('Please enter the Evangelist Name (person who won the soul).');
       return;
     }
@@ -227,21 +272,41 @@ export default function SoulsWonModal({
     setSaving(true);
     setLastSavedBanner(null);
 
-    const finalContact = noPhone || !contactInfo.trim() ? 'NP' : contactInfo.trim();
+    const targetDate = dateWon || todayStr;
+    const finalContact = noPhone || !contactInfo.trim() ? 'NP' : cleanSpaces(contactInfo);
+
+    // Duplicate check: same soul name on the same date
+    const { data: existingDupes } = await supabase
+      .from('souls_won')
+      .select('id, soul_name, evangelist_name, evangelist_zone')
+      .ilike('soul_name', cleanedSoulName)
+      .eq('date_won', targetDate)
+      .limit(1);
+
+    if (existingDupes && existingDupes.length > 0) {
+      const existing = existingDupes[0];
+      const proceed = window.confirm(
+        `"${existing.soul_name}" was already logged on ${targetDate} under ${existing.evangelist_name} (${existing.evangelist_zone}).\n\nDo you still want to save this as a separate record?`
+      );
+      if (!proceed) {
+        setSaving(false);
+        return;
+      }
+    }
 
     const payload = {
-      soul_name: soulName.trim(),
+      soul_name: cleanedSoulName,
       gender,
-      date_won: dateWon || todayStr,
+      date_won: targetDate,
       conversion_status: conversionStatus,
-      location_event: locationEvent.trim() || null,
-      event_name: eventName.trim() || null,
+      location_event: cleanSpaces(locationEvent) || null,
+      event_name: cleanSpaces(eventName) || null,
       contact_info: finalContact,
       age_group: ageGroup || null,
       followup_status: followupStatus,
-      evangelist_name: evangelistName.trim(),
+      evangelist_name: cleanedEvangelist,
       evangelist_zone: evangelistZone,
-      service_event: serviceEvent,
+      service_event: cleanSpaces(serviceEvent) || 'Sunday Service',
       service_id: selectedServiceId || null,
       notes: notes.trim() || null,
     };
@@ -254,9 +319,7 @@ export default function SoulsWonModal({
       return;
     }
 
-    const savedName = soulName.trim();
-    const savedEvang = evangelistName.trim();
-    onSuccess(savedName, savedEvang);
+    onSuccess(cleanedSoulName, cleanedEvangelist);
 
     if (keepContextForNext) {
       setSoulName('');
@@ -268,7 +331,10 @@ export default function SoulsWonModal({
       setFollowupStatus('Not Followed Up');
       setNotes('');
       setBatchCount((prev) => prev + 1);
-      setLastSavedBanner(`Saved "${savedName}" under ${savedEvang} (${evangelistZone})`);
+      setLastSavedBanner(`Saved "${cleanedSoulName}" under ${cleanedEvangelist} (${evangelistZone})`);
+      setTimeout(() => {
+        soulInputRef.current?.focus();
+      }, 50);
     } else {
       setSoulName('');
       setGender('Male');
@@ -287,7 +353,12 @@ export default function SoulsWonModal({
   if (!isOpen || !mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-4 overflow-y-auto">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+      className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-4 overflow-y-auto"
+    >
       <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 overflow-hidden my-auto flex flex-col max-h-[94vh]">
         {/* Header */}
         <div className="bg-[#3D0908] text-white px-6 py-4 flex justify-between items-center border-b-2 border-rfp-gold shrink-0">
@@ -345,12 +416,14 @@ export default function SoulsWonModal({
               <span>1. Soul Won Details</span>
             </div>
 
+            {/* Name of Soul + Gender + Status */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-6">
                 <label className="block text-xs font-semibold uppercase text-gray-700 mb-1">
                   Name of Soul <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  ref={soulInputRef}
                   type="text"
                   required
                   value={soulName}
@@ -400,6 +473,7 @@ export default function SoulsWonModal({
               </div>
             </div>
 
+            {/* Date Won + Location + Event */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold uppercase text-gray-700 mb-1 flex items-center gap-1">
@@ -450,6 +524,28 @@ export default function SoulsWonModal({
               </div>
             </div>
 
+            {/* Quick Mzuzu Location Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-semibold uppercase text-gray-500 mr-1">
+                Quick Areas:
+              </span>
+              {QUICK_LOCATIONS.map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  onClick={() => setLocationEvent(loc)}
+                  className={`text-[11px] px-2 py-0.5 rounded-full border transition-colors ${
+                    locationEvent.trim().toLowerCase() === loc.toLowerCase()
+                      ? 'bg-[#3D0908] text-white border-[#3D0908]'
+                      : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-100'
+                  }`}
+                >
+                  {loc}
+                </button>
+              ))}
+            </div>
+
+            {/* Soul Won Contact + Age Group + Follow-Up Status */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-5">
                 <div className="flex justify-between items-center mb-1">
