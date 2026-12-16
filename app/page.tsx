@@ -1,5 +1,6 @@
 'use client';
 
+import SoulsWonModal from '../components/check-in/SoulsWonModal';
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { supabase } from '../utils/supabase';
@@ -41,6 +42,7 @@ import {
   CalendarDays,
   KeyRound,
   ChartNoAxesCombined,
+  HeartHandshake,
 } from 'lucide-react';
 
 const MONTHS = [
@@ -118,6 +120,7 @@ export default function PortalDashboard() {
   // Modal states
   const [editingMember, setEditingMember] = useState<any | null>(null);
   const [isNewcomerOpen, setIsNewcomerOpen] = useState(false);
+  const [isSoulsWonOpen, setIsSoulsWonOpen] = useState(false);
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
@@ -508,6 +511,24 @@ export default function PortalDashboard() {
               <UserPlus className="h-[17px] w-[17px]" />
               <span>Newcomer Check-in</span>
             </button>
+{/* Sidebar Quick Action Button */}
+<button
+  type="button"
+  onClick={() => setIsSoulsWonOpen(true)}
+  className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+>
+  <HeartHandshake className="h-4 w-4 text-rfp-gold shrink-0" />
+  <span>Soul Winning</span>
+</button>
+<SoulsWonModal
+  isOpen={isSoulsWonOpen}
+  onClose={() => setIsSoulsWonOpen(false)}
+  defaultServiceId={selectedServiceId}
+  onSuccess={(soulName, evangelistName) => {
+    showToast(`Soul "${soulName}" logged under ${evangelistName}!`);
+  }}
+/>
+
             <button
               type="button"
               onClick={() => {
