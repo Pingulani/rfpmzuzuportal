@@ -18,6 +18,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 
+interface MemberRow {
+  id: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  raw_category?: string | null;
+}
+
 interface MemberOption {
   id: string;
   full_name: string;
@@ -100,7 +107,7 @@ export default function SoulsWonModal({
 }: SoulsWonModalProps) {
   const todayStr = new Date().toISOString().split('T')[0];
 
-  // Soul Details
+  // Section 1: Soul Details
   const [soulName, setSoulName] = useState('');
   const [gender, setGender] = useState<'Male' | 'Female'>('Male');
   const [dateWon, setDateWon] = useState(defaultDate || todayStr);
@@ -112,7 +119,7 @@ export default function SoulsWonModal({
   const [ageGroup, setAgeGroup] = useState('');
   const [followupStatus, setFollowupStatus] = useState<string>('Not Followed Up');
 
-  // Evangelist & Service Context
+  // Section 2: Evangelist, Service & Notes
   const [evangelistName, setEvangelistName] = useState('');
   const [evangelistZone, setEvangelistZone] = useState('Zone 1');
   const [serviceEvent, setServiceEvent] = useState('Sunday Service');
@@ -147,8 +154,8 @@ export default function SoulsWonModal({
       ]);
 
       if (!membersRes.error && membersRes.data) {
-        const formatted: MemberOption[] = membersRes.data
-          .map((m: any) => ({
+        const formatted: MemberOption[] = (membersRes.data as MemberRow[])
+          .map((m) => ({
             id: m.id,
             full_name: `${m.first_name || ''} ${m.last_name || ''}`.trim(),
             raw_category: m.raw_category || '',
@@ -165,7 +172,6 @@ export default function SoulsWonModal({
     fetchLookups();
   }, [isOpen, defaultDate, defaultServiceId]);
 
-  // Auto-fill Evangelist Zone when an existing member is selected
   const handleEvangelistChange = (val: string) => {
     setEvangelistName(val);
     const matched = members.find(
@@ -182,7 +188,6 @@ export default function SoulsWonModal({
     }
   };
 
-  // Sync Date Won & Service/Event when linked to a specific weekly service
   const handleServiceLinkChange = (svcId: string) => {
     setSelectedServiceId(svcId);
     const matchedSvc = availableServices.find((s) => s.id === svcId);
@@ -248,7 +253,6 @@ export default function SoulsWonModal({
     onSuccess(savedName, savedEvang);
 
     if (keepContextForNext) {
-      // Clear convert-specific inputs while keeping Evangelist, Zone, Date, Event & Location
       setSoulName('');
       setGender('Male');
       setConversionStatus('New Convert');
@@ -335,7 +339,6 @@ export default function SoulsWonModal({
               <span>1. Soul Won Details</span>
             </div>
 
-            {/* Name of Soul + Gender + Status */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-6">
                 <label className="block text-xs font-semibold uppercase text-gray-700 mb-1">
@@ -367,7 +370,7 @@ export default function SoulsWonModal({
                           : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
                       }`}
                     >
-                      {g === 'Male' ? 'Male' : 'Female'}
+                      {g}
                     </button>
                   ))}
                 </div>
@@ -391,7 +394,6 @@ export default function SoulsWonModal({
               </div>
             </div>
 
-            {/* Date Won + Location + Event */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold uppercase text-gray-700 mb-1 flex items-center gap-1">
@@ -442,7 +444,6 @@ export default function SoulsWonModal({
               </div>
             </div>
 
-            {/* Soul Won Contact + Age Group + Follow-Up Status */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-5">
                 <div className="flex justify-between items-center mb-1">
