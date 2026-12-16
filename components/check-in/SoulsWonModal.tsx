@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '../../utils/supabase';
+import type { SoulWonRecord } from './SoulsWonDashboard';
 import {
   X,
   HeartHandshake,
@@ -18,13 +18,6 @@ import {
   FileText,
   Sparkles,
 } from 'lucide-react';
-
-interface MemberRow {
-  id: string;
-  first_name?: string | null;
-  last_name?: string | null;
-  raw_category?: string | null;
-}
 
 interface MemberOption {
   id: string;
@@ -45,6 +38,7 @@ interface SoulsWonModalProps {
   onSuccess: (soulName: string, evangelistName: string) => void;
   defaultDate?: string;
   defaultServiceId?: string;
+  editingSoul?: SoulWonRecord | null;
 }
 
 const ZONE_OPTIONS = [
@@ -54,7 +48,7 @@ const ZONE_OPTIONS = [
   },
   {
     label: 'CAMPUSES',
-    options: ['MCA', 'Mzuzu Technical', 'MIT', 'MZUNI', 'UNILIA', 'MIJ', 'Wukani', 'Exploits'],
+    options: ['MCA', 'Mzuzu Technical', 'MIT', 'MZUNI', 'UNILIA', 'MIJ', 'Exploits'],
   },
   {
     label: 'OTHER',
@@ -83,17 +77,6 @@ const EVENT_PRESETS = [
   'One-on-One Evangelism',
 ];
 
-const QUICK_LOCATIONS = [
-  'Church Auditorium',
-  'Chimaliro',
-  'Luwinga',
-  'Katoto',
-  'Area 1B',
-  'MZUNI',
-  'UNILIA',
-  'Mchengautuwa',
-];
-
 const STATUS_OPTIONS = ['New Convert', 'Encouraged'] as const;
 
 const FOLLOWUP_OPTIONS = [
@@ -110,19 +93,18 @@ const AGE_GROUP_OPTIONS = [
   '60+ (Senior)',
 ];
 
-const cleanSpaces = (str: string) => str.replace(/\s+/g, ' ').trim();
-
 export default function SoulsWonModal({
   isOpen,
   onClose,
   onSuccess,
   defaultDate,
   defaultServiceId,
+  editingSoul = null,
 }: SoulsWonModalProps) {
   const todayStr = new Date().toISOString().split('T')[0];
-  const soulInputRef = useRef<HTMLInputElement | null>(null);
+  const isEditMode = Boolean(editingSoul?.id);
 
-  // Section 1: Soul Details
+  // Soul Details
   const [soulName, setSoulName] = useState('');
   const [gender, setGender] = useState<'Male' | 'Female'>('Male');
   const [dateWon, setDateWon] = useState(defaultDate || todayStr);
@@ -134,7 +116,7 @@ export default function SoulsWonModal({
   const [ageGroup, setAgeGroup] = useState('');
   const [followupStatus, setFollowupStatus] = useState<string>('Not Followed Up');
 
-  // Section 2: Evangelist, Service & Notes
+  // Evangelist & Service Context
   const [evangelistName, setEvangelistName] = useState('');
   const [evangelistZone, setEvangelistZone] = useState('Zone 1');
   const [serviceEvent, setServiceEvent] = useState('Sunday Service');
@@ -147,34 +129,49 @@ export default function SoulsWonModal({
   const [saving, setSaving] = useState(false);
   const [batchCount, setBatchCount] = useState(0);
   const [lastSavedBanner, setLastSavedBanner] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Close on Escape key
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, saving, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
     setBatchCount(0);
     setLastSavedBanner(null);
-    if (defaultDate) setDateWon(defaultDate);
-    if (defaultServiceId !== undefined) setSelectedServiceId(defaultServiceId);
 
-    setTimeout(() => {
-      soulInputRef.current?.focus();
-    }, 60);
+    if (editingSoul) {
+      setSoulName(editingSoul.soul_name || '');
+      setGender(
+        editingSoul.gender?.toLowerCase().startsWith('f') ? 'Female' : 'Male'
+      );
+      setDateWon(editingSoul.date_won || defaultDate || todayStr);
+      setConversionStatus(editingSoul.conversion_status || 'New Convert');
+      setLocationEvent(editingSoul.location_event || '');
+      setEventName(editingSoul.event_name || editingSoul.service_event || 'Global Soul Winning');
+      const rawContact = (editingSoul.contact_info || '').trim();
+      const isNp = !rawContact || rawContact.toUpperCase() === 'NP';
+      setNoPhone(isNp);
+      setContactInfo(isNp ? 'NP' : rawContact);
+      setAgeGroup(editingSoul.age_group || '');
+      setFollowupStatus(editingSoul.followup_status || 'Not Followed Up');
+      setEvangelistName(editingSoul.evangelist_name || '');
+      setEvangelistZone(editingSoul.evangelist_zone || 'Zone 1');
+      setServiceEvent(editingSoul.service_event || 'Sunday Service');
+      setSelectedServiceId(editingSoul.service_id || '');
+      setNotes(editingSoul.notes || '');
+    } else {
+      setSoulName('');
+      setGender('Male');
+      setDateWon(defaultDate || todayStr);
+      setConversionStatus('New Convert');
+      setLocationEvent('');
+      setEventName('Global Soul Winning');
+      setContactInfo('');
+      setNoPhone(false);
+      setAgeGroup('');
+      setFollowupStatus('Not Followed Up');
+      setEvangelistName('');
+      setEvangelistZone('Zone 1');
+      setServiceEvent('Sunday Service');
+      setSelectedServiceId(defaultServiceId || '');
+      setNotes('');
+    }
 
     const fetchLookups = async () => {
       const [membersRes, servicesRes] = await Promise.all([
@@ -186,47 +183,36 @@ export default function SoulsWonModal({
           .from('services')
           .select('id, service_date, service_type, week_number')
           .order('service_date', { ascending: false })
-          .limit(30),
+          .limit(40),
       ]);
 
       if (!membersRes.error && membersRes.data) {
-        const formatted: MemberOption[] = (membersRes.data as MemberRow[])
-          .map((m) => ({
-            id: m.id,
-            full_name: cleanSpaces(`${m.first_name || ''} ${m.last_name || ''}`),
-            raw_category: m.raw_category ? cleanSpaces(m.raw_category) : '',
+        const formatted: MemberOption[] = membersRes.data
+          .map((m: Record<string, unknown>) => ({
+            id: String(m.id),
+            full_name: `${String(m.first_name || '')} ${String(m.last_name || '')}`.trim(),
+            raw_category: m.raw_category ? String(m.raw_category) : '',
           }))
           .filter((m) => m.full_name.length > 0);
         setMembers(formatted);
       }
 
       if (!servicesRes.error && servicesRes.data) {
-        const svcs = servicesRes.data as ServiceOption[];
-        setAvailableServices(svcs);
-
-        // Sync Date Won & Service/Event on initial open if defaultServiceId is active
-        if (defaultServiceId) {
-          const initialSvc = svcs.find((s) => s.id === defaultServiceId);
-          if (initialSvc) {
-            setDateWon(initialSvc.service_date.split('T')[0]);
-            setServiceEvent(initialSvc.service_type);
-            setEventName(initialSvc.service_type);
-          }
-        }
+        setAvailableServices(servicesRes.data as ServiceOption[]);
       }
     };
 
     fetchLookups();
-  }, [isOpen, defaultDate, defaultServiceId]);
+  }, [isOpen, defaultDate, defaultServiceId, editingSoul, todayStr]);
 
+  // Auto-fill Evangelist Zone when an existing member is selected
   const handleEvangelistChange = (val: string) => {
     setEvangelistName(val);
-    const normalizedInput = cleanSpaces(val).toLowerCase();
     const matched = members.find(
-      (m) => m.full_name.toLowerCase() === normalizedInput
+      (m) => m.full_name.trim().toLowerCase() === val.trim().toLowerCase()
     );
     if (matched?.raw_category) {
-      const cat = matched.raw_category;
+      const cat = matched.raw_category.trim();
       const matchedZone = ZONE_OPTIONS.flatMap((g) => g.options).find(
         (opt) => opt.toLowerCase() === cat.toLowerCase()
       );
@@ -236,6 +222,7 @@ export default function SoulsWonModal({
     }
   };
 
+  // Sync Date Won & Service/Event when linked to a specific weekly service
   const handleServiceLinkChange = (svcId: string) => {
     setSelectedServiceId(svcId);
     const matchedSvc = availableServices.find((s) => s.id === svcId);
@@ -256,15 +243,29 @@ export default function SoulsWonModal({
     }
   };
 
-  const saveRecord = async (keepContextForNext: boolean) => {
-    const cleanedSoulName = cleanSpaces(soulName);
-    const cleanedEvangelist = cleanSpaces(evangelistName);
+  const resolveServiceIdForSave = () => {
+    if (selectedServiceId) return selectedServiceId;
+    const cleanDate = (dateWon || todayStr).split('T')[0];
+    const normalizedType = serviceEvent.trim().toLowerCase();
+    const matchedByDateAndType = availableServices.find(
+      (s) =>
+        s.service_date.split('T')[0] === cleanDate &&
+        s.service_type.trim().toLowerCase() === normalizedType
+    );
+    if (matchedByDateAndType) return matchedByDateAndType.id;
 
-    if (!cleanedSoulName) {
+    const matchedByDateOnly = availableServices.find(
+      (s) => s.service_date.split('T')[0] === cleanDate
+    );
+    return matchedByDateOnly ? matchedByDateOnly.id : null;
+  };
+
+  const saveRecord = async (keepContextForNext: boolean) => {
+    if (!soulName.trim()) {
       alert('Please enter the Name of the Soul.');
       return;
     }
-    if (!cleanedEvangelist) {
+    if (!evangelistName.trim()) {
       alert('Please enter the Evangelist Name (person who won the soul).');
       return;
     }
@@ -272,46 +273,30 @@ export default function SoulsWonModal({
     setSaving(true);
     setLastSavedBanner(null);
 
-    const targetDate = dateWon || todayStr;
-    const finalContact = noPhone || !contactInfo.trim() ? 'NP' : cleanSpaces(contactInfo);
-
-    // Duplicate check: same soul name on the same date
-    const { data: existingDupes } = await supabase
-      .from('souls_won')
-      .select('id, soul_name, evangelist_name, evangelist_zone')
-      .ilike('soul_name', cleanedSoulName)
-      .eq('date_won', targetDate)
-      .limit(1);
-
-    if (existingDupes && existingDupes.length > 0) {
-      const existing = existingDupes[0];
-      const proceed = window.confirm(
-        `"${existing.soul_name}" was already logged on ${targetDate} under ${existing.evangelist_name} (${existing.evangelist_zone}).\n\nDo you still want to save this as a separate record?`
-      );
-      if (!proceed) {
-        setSaving(false);
-        return;
-      }
-    }
+    const finalContact = noPhone || !contactInfo.trim() ? 'NP' : contactInfo.trim();
+    const resolvedServiceId = resolveServiceIdForSave();
 
     const payload = {
-      soul_name: cleanedSoulName,
+      soul_name: soulName.trim(),
       gender,
-      date_won: targetDate,
+      date_won: dateWon || todayStr,
       conversion_status: conversionStatus,
-      location_event: cleanSpaces(locationEvent) || null,
-      event_name: cleanSpaces(eventName) || null,
+      location_event: locationEvent.trim() || null,
+      event_name: eventName.trim() || null,
       contact_info: finalContact,
       age_group: ageGroup || null,
       followup_status: followupStatus,
-      evangelist_name: cleanedEvangelist,
+      evangelist_name: evangelistName.trim(),
       evangelist_zone: evangelistZone,
-      service_event: cleanSpaces(serviceEvent) || 'Sunday Service',
-      service_id: selectedServiceId || null,
+      service_event: serviceEvent,
+      service_id: resolvedServiceId,
       notes: notes.trim() || null,
     };
 
-    const { error } = await supabase.from('souls_won').insert([payload]);
+    const { error } = isEditMode && editingSoul
+      ? await supabase.from('souls_won').update(payload).eq('id', editingSoul.id)
+      : await supabase.from('souls_won').insert([payload]);
+
     setSaving(false);
 
     if (error) {
@@ -319,9 +304,11 @@ export default function SoulsWonModal({
       return;
     }
 
-    onSuccess(cleanedSoulName, cleanedEvangelist);
+    const savedName = soulName.trim();
+    const savedEvang = evangelistName.trim();
+    onSuccess(savedName, savedEvang);
 
-    if (keepContextForNext) {
+    if (keepContextForNext && !isEditMode) {
       setSoulName('');
       setGender('Male');
       setConversionStatus('New Convert');
@@ -331,34 +318,16 @@ export default function SoulsWonModal({
       setFollowupStatus('Not Followed Up');
       setNotes('');
       setBatchCount((prev) => prev + 1);
-      setLastSavedBanner(`Saved "${cleanedSoulName}" under ${cleanedEvangelist} (${evangelistZone})`);
-      setTimeout(() => {
-        soulInputRef.current?.focus();
-      }, 50);
+      setLastSavedBanner(`Saved "${savedName}" under ${savedEvang} (${evangelistZone})`);
     } else {
-      setSoulName('');
-      setGender('Male');
-      setConversionStatus('New Convert');
-      setLocationEvent('');
-      setContactInfo('');
-      setNoPhone(false);
-      setAgeGroup('');
-      setFollowupStatus('Not Followed Up');
-      setSelectedServiceId(defaultServiceId || '');
-      setNotes('');
       onClose();
     }
   };
 
-  if (!isOpen || !mounted) return null;
+  if (!isOpen) return null;
 
-  return createPortal(
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
-      }}
-      className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-4 overflow-y-auto"
-    >
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-4 overflow-y-auto">
       <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 overflow-hidden my-auto flex flex-col max-h-[94vh]">
         {/* Header */}
         <div className="bg-[#3D0908] text-white px-6 py-4 flex justify-between items-center border-b-2 border-rfp-gold shrink-0">
@@ -368,7 +337,7 @@ export default function SoulsWonModal({
             </div>
             <div>
               <h2 className="text-base md:text-lg font-bold uppercase tracking-wider">
-                Soul Winning Modal
+                {isEditMode ? 'Edit Soul Record' : 'Soul Winning Modal'}
               </h2>
               <p className="text-xs text-white/80">
                 Evangelism &amp; Follow-Up Record • Mzuzu Branch
@@ -377,7 +346,7 @@ export default function SoulsWonModal({
           </div>
 
           <div className="flex items-center gap-2">
-            {batchCount > 0 && (
+            {!isEditMode && batchCount > 0 && (
               <span className="bg-rfp-gold text-rfp-gold-ink text-xs font-bold px-2.5 py-1 rounded-full uppercase">
                 +{batchCount} Logged
               </span>
@@ -416,14 +385,12 @@ export default function SoulsWonModal({
               <span>1. Soul Won Details</span>
             </div>
 
-            {/* Name of Soul + Gender + Status */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-6">
                 <label className="block text-xs font-semibold uppercase text-gray-700 mb-1">
                   Name of Soul <span className="text-rose-500">*</span>
                 </label>
                 <input
-                  ref={soulInputRef}
                   type="text"
                   required
                   value={soulName}
@@ -473,7 +440,6 @@ export default function SoulsWonModal({
               </div>
             </div>
 
-            {/* Date Won + Location + Event */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold uppercase text-gray-700 mb-1 flex items-center gap-1">
@@ -524,28 +490,6 @@ export default function SoulsWonModal({
               </div>
             </div>
 
-            {/* Quick Mzuzu Location Pills */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-semibold uppercase text-gray-500 mr-1">
-                Quick Areas:
-              </span>
-              {QUICK_LOCATIONS.map((loc) => (
-                <button
-                  key={loc}
-                  type="button"
-                  onClick={() => setLocationEvent(loc)}
-                  className={`text-[11px] px-2 py-0.5 rounded-full border transition-colors ${
-                    locationEvent.trim().toLowerCase() === loc.toLowerCase()
-                      ? 'bg-[#3D0908] text-white border-[#3D0908]'
-                      : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-100'
-                  }`}
-                >
-                  {loc}
-                </button>
-              ))}
-            </div>
-
-            {/* Soul Won Contact + Age Group + Follow-Up Status */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-5">
                 <div className="flex justify-between items-center mb-1">
@@ -698,7 +642,7 @@ export default function SoulsWonModal({
                   onChange={(e) => handleServiceLinkChange(e.target.value)}
                   className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#3D0908]"
                 >
-                  <option value="">-- Not Linked (General Outreach) --</option>
+                  <option value="">-- Auto-match by Date or Outreach --</option>
                   {availableServices.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.service_date.split('T')[0]} — {s.service_type}
@@ -734,15 +678,17 @@ export default function SoulsWonModal({
               Close
             </button>
 
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => saveRecord(true)}
-              className="px-4 py-2.5 rounded-xl text-xs font-semibold uppercase bg-rfp-gold text-rfp-gold-ink hover:opacity-90 shadow-sm transition-all inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
-            >
-              <PlusCircle className="w-4 h-4" />
-              {saving ? 'Saving...' : 'Save & Add Next'}
-            </button>
+            {!isEditMode && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => saveRecord(true)}
+                className="px-4 py-2.5 rounded-xl text-xs font-semibold uppercase bg-rfp-gold text-rfp-gold-ink hover:opacity-90 shadow-sm transition-all inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                <PlusCircle className="w-4 h-4" />
+                {saving ? 'Saving...' : 'Save & Add Next'}
+              </button>
+            )}
 
             <button
               type="submit"
@@ -750,12 +696,11 @@ export default function SoulsWonModal({
               className="px-5 py-2.5 rounded-xl text-xs font-semibold uppercase bg-[#3D0908] text-white hover:opacity-95 shadow-md transition-all inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               <CheckCircle2 className="w-4 h-4 text-rfp-gold" />
-              {saving ? 'Saving...' : 'Save & Finish'}
+              {saving ? 'Saving...' : isEditMode ? 'Update Record' : 'Save & Finish'}
             </button>
           </div>
         </form>
       </div>
-    </div>,
-    document.body
+    </div>
   );
 }

@@ -26,10 +26,11 @@ interface ZoneService {
 }
 
 interface ZoneAttendanceMember {
-  first_name: string | null;
-  last_name: string | null;
-  raw_category: string | null;
-  phone_number: string | null;
+  first_name?: unknown;
+  last_name?: unknown;
+  raw_category?: unknown;
+  phone_number?: unknown;
+  [key: string]: unknown;
 }
 
 interface ZoneAttendanceRecord {
@@ -38,9 +39,17 @@ interface ZoneAttendanceRecord {
   members: ZoneAttendanceMember | ZoneAttendanceMember[] | null;
 }
 
+interface ZoneSoulWonRecord {
+  id: string;
+  service_id: string | null;
+  date_won?: string | null;
+  evangelist_zone?: string | null;
+}
+
 interface ZoneReport {
   services: ZoneService[];
   attendanceRecords: ZoneAttendanceRecord[];
+  soulsWonRecords?: ZoneSoulWonRecord[];
 }
 
 function getErrorMessage(error: unknown) {
@@ -163,6 +172,9 @@ export default function ZonesMatrixDashboard() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, () => {
         loadData();
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'souls_won' }, () => {
+        loadData();
+      })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
@@ -277,9 +289,10 @@ export default function ZonesMatrixDashboard() {
 
   const services = reportData?.services || [];
   const attendanceRecords = reportData?.attendanceRecords || [];
+  const soulsWonRecords = reportData?.soulsWonRecords || [];
 
   const getMemberCategory = (member: ZoneAttendanceMember | undefined | null) => {
-    return (member?.raw_category || '').trim();
+    return typeof member?.raw_category === 'string' ? member.raw_category.trim() : '';
   };
 
   const getAttendanceMember = (record: ZoneAttendanceRecord) => (
@@ -330,7 +343,9 @@ export default function ZonesMatrixDashboard() {
     const registeredCount = new Set(matchedRecords.map((r: any) => r.member_id)).size;
     
     const headcount = primaryService ? (Number(primaryService.manual_headcount) || 0) : 0;
-    const soulsWon = primaryService ? (Number(primaryService.souls_won) || 0) : 0;
+    const soulsWon = hasService
+      ? soulsWonRecords.filter((sw: ZoneSoulWonRecord) => Boolean(sw.service_id && serviceIds.includes(sw.service_id))).length
+      : 0;
     
     const variance = headcount - registeredCount;
 
@@ -360,11 +375,19 @@ export default function ZonesMatrixDashboard() {
             record.service_id === service.id
             && isItemMatch(getAttendanceMember(record), selectedZoneAttendance.zone)
           ))
-          .map((record: ZoneAttendanceRecord) => ({
-            id: record.member_id,
-            name: `${getAttendanceMember(record)?.first_name || ''} ${getAttendanceMember(record)?.last_name || ''}`.trim() || 'Unnamed Member',
-            phone_number: getAttendanceMember(record)?.phone_number || null,
-          }))
+          .map((record: ZoneAttendanceRecord) => {
+            const member = getAttendanceMember(record);
+            const firstName = typeof member?.first_name === 'string' ? member.first_name : '';
+            const lastName = typeof member?.last_name === 'string' ? member.last_name : '';
+            const phoneNumber = typeof member?.phone_number === 'string' && member.phone_number.trim()
+              ? member.phone_number
+              : null;
+            return {
+              id: record.member_id,
+              name: `${firstName} ${lastName}`.trim() || 'Unnamed Member',
+              phone_number: phoneNumber,
+            };
+          })
           .sort((a, b) => a.name.localeCompare(b.name)),
       }))
     : [];
@@ -530,12 +553,7 @@ export default function ZonesMatrixDashboard() {
 
                     <div className="bg-gray-50 p-2 rounded-lg border border-gray-200 flex flex-col justify-center">
                       <span className="text-xs font-bold text-gray-500 uppercase block mb-1">Souls Won</span>
-                      <EditableNumberField 
-                        initialValue={wk.soulsWon} 
-                        onSave={(val) => { if (wk.firstServiceId) handleServiceFieldUpdate(wk.firstServiceId, 'souls_won', val); }}
-                        disabled={!hasService || savingServiceId === wk.firstServiceId}
-                        className={`w-full bg-transparent text-xl font-black text-[#3D0908] outline-none ${theme.ring} disabled:opacity-50`}
-                      />
+                      <span className="text-xl font-black text-[#3D0908]">{wk.soulsWon}</span>
                     </div>
 
                     <div className="bg-gray-50 p-2 rounded-lg border border-gray-200 flex flex-col justify-center">
