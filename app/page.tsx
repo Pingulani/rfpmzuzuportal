@@ -602,7 +602,7 @@ export default function PortalDashboard() {
           </div>
         </header>
 
-        <div className="p-4 md:p-6 lg:p-8">
+        <div className="p-3 sm:p-4 md:p-6 lg:p-8">
 
       {/* 1. SERVICE CHECK-IN TAB */}
       {activeTab === 'checkin' && (
@@ -647,11 +647,11 @@ export default function PortalDashboard() {
               <p className="text-xs text-gray-500 font-semibold mt-0.5">Select service type, month, and strict calendar Sunday/Wednesday date.</p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
               <select
                 value={checkinServiceType}
                 onChange={(e) => setCheckinServiceType(e.target.value as any)}
-                className="p-2.5 text-xs font-bold bg-gray-50 border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-[#3D0908] focus:outline-none"
+                className="col-span-2 w-full p-2.5 text-xs font-bold bg-gray-50 border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-[#3D0908] focus:outline-none sm:col-span-1 sm:w-auto"
               >
                 <option value="Sunday Service">Sunday Service (Sundays)</option>
                 <option value="Midweek Service">Midweek Service (Wednesdays)</option>
@@ -660,7 +660,7 @@ export default function PortalDashboard() {
               <select
                 value={checkinMonth}
                 onChange={(e) => setCheckinMonth(Number(e.target.value))}
-                className="p-2.5 text-xs font-bold bg-gray-50 border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-[#3D0908] focus:outline-none"
+                className="w-full p-2.5 text-xs font-bold bg-gray-50 border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-[#3D0908] focus:outline-none sm:w-auto"
               >
                 {MONTHS.map((m, idx) => (<option key={m} value={idx + 1}>{m}</option>))}
               </select>
@@ -668,14 +668,14 @@ export default function PortalDashboard() {
               <select
                 value={checkinYear}
                 onChange={(e) => setCheckinYear(Number(e.target.value))}
-                className="p-2.5 text-xs font-bold bg-gray-50 border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-[#3D0908] focus:outline-none"
+                className="w-full p-2.5 text-xs font-bold bg-gray-50 border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:ring-2 focus:ring-[#3D0908] focus:outline-none sm:w-auto"
               >
                 {YEARS.map(y => (<option key={y} value={y}>{y}</option>))}
               </select>
             </div>
           </div>
 
-          <div className="mb-6 flex flex-col md:flex-row justify-between items-center gap-4 bg-[#3D0908]/5 p-4 rounded-xl border border-[#3D0908]/20">
+          <div className="mb-6 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 bg-[#3D0908]/5 p-4 rounded-xl border border-[#3D0908]/20">
             <div className="w-full md:w-auto flex-1">
               <label className="text-xs font-black text-[#3D0908] uppercase tracking-wider block mb-1">
                 Select Calendar Date ({checkinServiceType})
@@ -697,7 +697,7 @@ export default function PortalDashboard() {
               </select>
             </div>
 
-            <div className="text-xs font-bold text-[#3D0908] bg-white px-4 py-3 rounded-lg border border-[#3D0908]/20 shadow-sm text-center">
+            <div className="w-full md:w-auto text-xs font-bold text-[#3D0908] bg-white px-4 py-3 rounded-lg border border-[#3D0908]/20 shadow-sm text-center">
               Checked In: <span className="font-black text-sm text-[#3D0908]">{serviceAttendance.length}</span> members
             </div>
           </div>
@@ -721,7 +721,46 @@ export default function PortalDashboard() {
               Loading members database...
             </div>
           ) : (
-            <div className="overflow-x-auto border border-gray-200 rounded-xl max-h-[55vh]">
+            <>
+              <div className="max-h-[55vh] space-y-2 overflow-y-auto md:hidden">
+                {filteredMembers.length === 0 ? (
+                  <p className="rounded-xl border border-gray-200 px-4 py-8 text-center text-sm font-semibold text-gray-400">
+                    No members found.
+                  </p>
+                ) : (
+                  filteredMembers.map((m) => {
+                    const isCheckedIn = serviceAttendance.includes(m.id);
+                    return (
+                      <article key={m.id} className={`rounded-xl border border-gray-200 p-3 ${isCheckedIn ? 'bg-[#3D0908]/5' : 'bg-white'}`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="break-words text-sm font-bold text-gray-900">{m.full_name}</p>
+                            <p className="mt-1 text-xs text-gray-600">{m.phone || 'N/A'}</p>
+                            <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold">
+                              <span className="rounded-full bg-[#3D0908]/5 px-2.5 py-1 text-[#3D0908]">{m.raw_category || 'No zone'}</span>
+                              <span className="rounded-full bg-gray-100 px-2.5 py-1 text-gray-700">{m.team || 'No team'}</span>
+                            </div>
+                          </div>
+                          {isCheckedIn && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#3D0908]" aria-label="Checked in" />}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => toggleAttendance(m.id)}
+                          disabled={actionLoading || !selectedServiceId}
+                          className={`mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold shadow-sm disabled:cursor-not-allowed disabled:opacity-50 ${
+                            isCheckedIn ? 'bg-[#3D0908] text-white hover:bg-black' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'
+                          }`}
+                        >
+                          {isCheckedIn ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                          {isCheckedIn ? 'Checked In' : 'Check In'}
+                        </button>
+                      </article>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="hidden max-h-[55vh] overflow-auto rounded-xl border border-gray-200 md:block">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-[#3D0908] text-white text-xs uppercase font-black tracking-wider sticky top-0 z-10">
                   <tr>
@@ -766,7 +805,8 @@ export default function PortalDashboard() {
                   )}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
           </div>
         </div>

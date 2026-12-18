@@ -753,8 +753,8 @@ export default function ConferenceRegistration({
             <p className="mt-1 text-xs text-slate-500">{selectedService.time} · {loadingMembers ? 'Loading Mzuzu members…' : `${members.length} Mzuzu members`}</p>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
-            <div className="flex flex-wrap gap-2 sm:justify-end">
-              <label className="flex items-center gap-2 rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+              <label className="flex min-h-12 min-w-0 items-center justify-between gap-2 rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
                 Headcount
                 <input
                   type="number"
@@ -769,10 +769,10 @@ export default function ConferenceRegistration({
                   }}
                   disabled={savingHeadcount}
                   aria-label={`${selectedService.name} headcount`}
-                  className="w-20 rounded-md border border-[#3D0908]/20 bg-white px-2 py-1 text-sm font-black text-[#3D0908] outline-none focus:border-[#3D0908] disabled:opacity-60"
+                  className="min-h-11 w-16 shrink-0 rounded-md border border-[#3D0908]/20 bg-white px-2 py-1 text-sm font-black text-[#3D0908] outline-none focus:border-[#3D0908] disabled:opacity-60 sm:w-20"
                 />
               </label>
-              <label className="flex items-center gap-2 rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
+              <label className="flex min-h-12 min-w-0 items-center justify-between gap-2 rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
                 Souls won
                 <input
                   type="number"
@@ -787,20 +787,20 @@ export default function ConferenceRegistration({
                   }}
                   disabled={savingSoulsWon}
                   aria-label={`${selectedService.name} souls won`}
-                  className="w-20 rounded-md border border-[#3D0908]/20 bg-white px-2 py-1 text-sm font-black text-[#3D0908] outline-none focus:border-[#3D0908] disabled:opacity-60"
+                  className="min-h-11 w-16 shrink-0 rounded-md border border-[#3D0908]/20 bg-white px-2 py-1 text-sm font-black text-[#3D0908] outline-none focus:border-[#3D0908] disabled:opacity-60 sm:w-20"
                 />
               </label>
-              <div className="rounded-lg bg-[#3D0908]/5 px-3 py-2 text-xs font-bold text-[#3D0908]">
+              <div className="col-span-2 rounded-lg bg-[#3D0908]/5 px-3 py-2 text-center text-xs font-bold text-[#3D0908] sm:col-span-1">
                 Checked in: {checkedInCount}
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid gap-2 sm:flex sm:flex-wrap sm:justify-end">
               <button
                 type="button"
                 onClick={() => openReport('summary')}
                 disabled={loading || loadingMembers || savingHeadcount || savingSoulsWon}
                 data-html2canvas-ignore="true"
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#3D0908]/20 px-3 py-2.5 text-xs font-black text-[#3D0908] hover:bg-[#3D0908]/5 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#3D0908]/20 px-3 py-2.5 text-xs font-black text-[#3D0908] hover:bg-[#3D0908]/5 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
                 <FileText className="h-4 w-4" />
                 View check-in summary
@@ -810,7 +810,7 @@ export default function ConferenceRegistration({
                 onClick={() => openReport('attendees')}
                 disabled={loading || loadingMembers || savingHeadcount || savingSoulsWon}
                 data-html2canvas-ignore="true"
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#3D0908]/20 px-3 py-2.5 text-xs font-black text-[#3D0908] hover:bg-[#3D0908]/5 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#3D0908]/20 px-3 py-2.5 text-xs font-black text-[#3D0908] hover:bg-[#3D0908]/5 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
                 <UsersRound className="h-4 w-4" />
                 View attendance names
@@ -819,7 +819,7 @@ export default function ConferenceRegistration({
                 type="button"
                 onClick={() => setShowAddBranchForm(open => !open)}
                 data-html2canvas-ignore="true"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#3D0908] px-3 py-2.5 text-xs font-black text-white hover:bg-black"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#3D0908] px-3 py-2.5 text-xs font-black text-white hover:bg-black sm:w-auto"
               >
                 {showAddBranchForm ? <X className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
                 {showAddBranchForm ? 'Cancel' : 'Add member from another branch'}
@@ -876,12 +876,78 @@ export default function ConferenceRegistration({
           </div>
         </div>
 
-        <div id="conference-roster-scroll" className="max-h-[65vh] overflow-x-auto overflow-y-auto rounded-xl border border-slate-200">
+        <div id="conference-roster-scroll" className="max-h-[65vh] overflow-y-auto rounded-xl border border-slate-200">
           {loading || loadingMembers ? (
             <div className="flex items-center justify-center gap-2 py-12 text-xs font-semibold text-slate-500">
               <LoaderCircle className="h-4 w-4 animate-spin" /> Loading service attendance…
             </div>
           ) : (
+            <>
+            <div className="divide-y divide-slate-100 sm:hidden">
+              {visibleMembers.map(member => {
+                const attendee = attendees.find(item => item.member_id === member.id);
+                const registration = attendee
+                  ? serviceRegistrations.find(item => item.attendee_id === attendee.id)
+                  : undefined;
+                const checkedIn = Boolean(registration?.checked_in_at);
+                return (
+                  <article key={member.id} className={`p-3 ${checkedIn ? 'bg-[#3D0908]/5' : 'bg-white'}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-bold text-slate-900">{member.full_name}</p>
+                        <p className="mt-1 text-xs text-slate-600">Mzuzu Branch · {member.phone || member.phone_number || 'N/A'}</p>
+                      </div>
+                      {checkedIn && <CheckCircle2 className="h-5 w-5 shrink-0 text-[#3D0908]" aria-label="Checked in" />}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void toggleMemberCheckIn(member, attendee, registration)}
+                      disabled={saving}
+                      data-html2canvas-ignore="true"
+                      className={`mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-black uppercase tracking-wide disabled:opacity-60 ${
+                        checkedIn ? 'bg-[#3D0908] text-white hover:bg-black' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                      }`}
+                    >
+                      {checkedIn ? <CheckCircle2 className="h-4 w-4" /> : null}
+                      {checkedIn ? 'Checked in' : 'Check in'}
+                    </button>
+                  </article>
+                );
+              })}
+              {visibleGuests.map(attendee => {
+                const registration = serviceRegistrations.find(item => item.attendee_id === attendee.id);
+                if (!registration) return null;
+                const checkedIn = Boolean(registration.checked_in_at);
+                return (
+                  <article key={attendee.id} className={`p-3 ${checkedIn ? 'bg-[#3D0908]/5' : 'bg-white'}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-bold text-slate-900">{attendee.full_name}</p>
+                        <p className="mt-1 text-xs text-slate-600">{attendee.branch_name} · {attendee.phone_number || 'N/A'}</p>
+                      </div>
+                      {checkedIn && <CheckCircle2 className="h-5 w-5 shrink-0 text-[#3D0908]" aria-label="Checked in" />}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void toggleGuestCheckIn(attendee, registration)}
+                      disabled={saving}
+                      data-html2canvas-ignore="true"
+                      className={`mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-black uppercase tracking-wide disabled:opacity-60 ${
+                        checkedIn ? 'bg-[#3D0908] text-white hover:bg-black' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                      }`}
+                    >
+                      {checkedIn ? <CheckCircle2 className="h-4 w-4" /> : null}
+                      {checkedIn ? 'Checked in' : 'Check in'}
+                    </button>
+                  </article>
+                );
+              })}
+              {visibleMembers.length === 0 && visibleGuests.length === 0 && (
+                <p className="px-4 py-10 text-center text-sm text-slate-500">No attendees match this search.</p>
+              )}
+            </div>
+
+            <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[650px] border-collapse text-left">
               <thead className="sticky top-0 z-10 bg-[#3D0908] text-[10px] font-black uppercase tracking-wider text-white">
                 <tr>
@@ -951,6 +1017,8 @@ export default function ConferenceRegistration({
                 )}
               </tbody>
             </table>
+            </div>
+            </>
           )}
         </div>
       </section>

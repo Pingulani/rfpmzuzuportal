@@ -365,6 +365,15 @@ export default function ZonesMatrixDashboard() {
   const activeWeeksCount = displayWeeks.length || 1;
   const averageAttendance = Math.round(totalMonthlyHeadcount / (activeWeeksCount || 1));
   const milestonePercentage = visionTarget > 0 ? ((averageAttendance / visionTarget) * 100).toFixed(1) : '0.0';
+  const getWeeklyCounts = (itemName: string) => displayWeeks.map(wkNum => {
+    const matchedServices = services.filter(service => Number(service.week_number) === wkNum);
+    if (matchedServices.length === 0) return 0;
+
+    const serviceIds = matchedServices.map(service => service.id);
+    return attendanceRecords.filter(record => (
+      serviceIds.includes(record.service_id) && isItemMatch(getAttendanceMember(record), itemName)
+    )).length;
+  });
   const selectedZoneServices = selectedZoneAttendance
     ? services
       .filter((service: ZoneService) => Number(service.week_number) === selectedZoneAttendance.week)
@@ -581,7 +590,7 @@ export default function ZonesMatrixDashboard() {
             <p className="rounded-lg border border-[#3D0908]/15 bg-[#3D0908]/5 px-4 py-3 text-sm font-semibold text-[#3D0908]">
               Select a weekly count to see who attended.
             </p>
-            <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-md">
+            <div className="hidden overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-md lg:block">
               <table className="w-full min-w-[900px] text-left border-collapse">
                 <thead>
                   <tr className={`${theme.bgPrimary} text-white text-sm transition-colors`}>
@@ -599,17 +608,7 @@ export default function ZonesMatrixDashboard() {
                         <td colSpan={displayWeeks.length + 2} className="py-2 px-4">∇ {group.groupName}</td>
                       </tr>
                       {group.items.map((itemName, iIdx) => {
-                        
-                        const weeklyCounts = displayWeeks.map(wkNum => {
-                          const matchedServices = services.filter((s: any) => Number(s.week_number) === wkNum);
-                          if (matchedServices.length === 0) return 0;
-                          
-                          const serviceIds = matchedServices.map((s: any) => s.id);
-                          return attendanceRecords.filter((r: any) => {
-                            if (!serviceIds.includes(r.service_id)) return false;
-                            return isItemMatch(getAttendanceMember(r), itemName);
-                          }).length;
-                        });
+                        const weeklyCounts = getWeeklyCounts(itemName);
 
                         const totalAttended = weeklyCounts.reduce((sum, val) => sum + val, 0);
                         const avg = totalAttended > 0 ? Math.round(totalAttended / activeWeeksCount) : 0;
@@ -644,6 +643,57 @@ export default function ZonesMatrixDashboard() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            <div className="space-y-4 lg:hidden">
+              {ZONE_GROUPS.map(group => (
+                <section key={group.groupName} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                  <h3 className={`${theme.bgPrimary} px-4 py-3 text-xs font-black uppercase tracking-wider text-white`}>
+                    {group.groupName}
+                  </h3>
+                  <div className="space-y-3 p-3">
+                    {group.items.map(itemName => {
+                      const weeklyCounts = getWeeklyCounts(itemName);
+                      const totalAttended = weeklyCounts.reduce((sum, count) => sum + count, 0);
+                      const average = totalAttended > 0 ? Math.round(totalAttended / activeWeeksCount) : 0;
+
+                      return (
+                        <article key={itemName} className="rounded-lg border border-gray-200 p-3">
+                          <div className="mb-3 flex items-center justify-between gap-3">
+                            <h4 className="text-sm font-bold text-gray-900">{itemName}</h4>
+                            <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-black text-gray-700">
+                              Avg {average}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {weeklyCounts.map((count, index) => {
+                              const weekNum = displayWeeks[index];
+                              const hasService = services.some(service => Number(service.week_number) === weekNum);
+                              return (
+                                <button
+                                  key={weekNum}
+                                  type="button"
+                                  disabled={!hasService}
+                                  onClick={() => setSelectedZoneAttendance({ zone: itemName, week: weekNum })}
+                                  aria-label={`View names for ${count} ${itemName} attendees in week ${weekNum}`}
+                                  title={hasService ? 'View attendee names for this week' : 'No service scheduled'}
+                                  className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-left disabled:cursor-default disabled:opacity-40 enabled:active:bg-gray-200"
+                                >
+                                  <span className="text-xs font-semibold text-gray-600">Week {weekNum}</span>
+                                  <span className="inline-flex items-center gap-1.5 font-mono text-sm font-black text-[#3D0908]">
+                                    {count}
+                                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
             </div>
             
             <div className={`${theme.bgPrimary} text-white p-5 rounded-xl flex flex-col sm:flex-row justify-between items-center shadow-md border-b-4 ${theme.borderPrimary} gap-4 transition-colors`}>
